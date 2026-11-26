@@ -1,15 +1,6 @@
 import Foundation
 
 public enum SuggestionTextTokenizer {
-    /// Returns the next "word-like" token to accept from a suggestion.
-    ///
-    /// Behavior:
-    /// - Preserves leading whitespace/newlines (if any) so that accepting "next word" can
-    ///   advance across whitespace runs.
-    /// - Treats whitespace as the primary delimiter once we've consumed any non-whitespace.
-    /// - Includes contiguous punctuation that directly follows the word (e.g. "world!") and
-    ///   the next whitespace delimiter when present.
-    /// - If the text contains only whitespace, returns nil.
     public static func nextWordToken(in text: String) -> String? {
         guard !text.isEmpty else {
             return nil
@@ -36,8 +27,6 @@ public enum SuggestionTextTokenizer {
             return nil
         }
 
-        // Expand the token to include immediate trailing punctuation and one whitespace delimiter.
-        // Example: "hello, world" -> token "hello, ".
         var remainder = text.unicodeScalars.dropFirst(prefixScalars.count + tokenScalars.count)
         while let next = remainder.first {
             if CharacterSet.whitespacesAndNewlines.contains(next) {

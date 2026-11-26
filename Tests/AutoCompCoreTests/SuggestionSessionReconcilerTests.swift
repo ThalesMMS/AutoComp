@@ -46,6 +46,27 @@ final class SuggestionSessionReconcilerTests: XCTestCase {
         XCTAssertEqual(result, .pendingEcho)
     }
 
+    func testPartiallyEchoedLatestAcceptanceReturnsPendingEcho() {
+        let acceptedAt = Date()
+        let base = makeContext(textBeforeCursor: "IMPRESSÃO:\nAchados ")
+        let observed = makeContext(textBeforeCursor: "IMPRESSÃO:\nAchados tomográficos compa")
+        let session = makeSession(
+            base: base,
+            fullText: "tomográficos compatíveis com normalidade",
+            acceptedText: "tomográficos compatíveis ",
+            remainingText: "com normalidade",
+            lastAcceptedAt: acceptedAt
+        )
+
+        let result = SuggestionSessionReconciler().reconcile(
+            context: observed,
+            session: session,
+            now: acceptedAt.addingTimeInterval(0.1)
+        )
+
+        XCTAssertEqual(result, .pendingEcho)
+    }
+
     func testDelayedEchoAfterGraceReturnsDiverged() {
         let acceptedAt = Date()
         let base = makeContext(textBeforeCursor: "Please ")

@@ -2,13 +2,6 @@ import CoreGraphics
 import Foundation
 
 extension SuggestionContextFingerprint {
-    /// Build a privacy-safe fingerprint from a `TextContext`.
-    ///
-    /// The fingerprint is intended for *equality-ish* checks at accept time and avoids storing raw
-    /// user text. It includes:
-    /// - Prefix/suffix lengths and stable hashes
-    /// - Selection range (if any)
-    /// - Domain (already normalized upstream)
     public static func from(textContext: TextContext) -> SuggestionContextFingerprint {
         let prefix = textContext.textBeforeCursor
         let suffix = textContext.textAfterCursor ?? ""
@@ -23,12 +16,6 @@ extension SuggestionContextFingerprint {
         )
     }
 
-    /// Returns true if `current` is close enough to the `baseline` fingerprint to treat acceptance as safe.
-    ///
-    /// Policy:
-    /// - Domain mismatch => drift
-    /// - Selection range mismatch (including collapsed vs non-collapsed) => drift
-    /// - Prefix/suffix hashes must match (exact) and lengths must be within small tolerances
     public static func isSafeMatch(
         baseline: SuggestionContextFingerprint,
         current: SuggestionContextFingerprint,
@@ -65,7 +52,6 @@ extension SuggestionContextFingerprint {
         return true
     }
 
-    /// Tiny stable hash suitable for privacy-safe comparisons (not cryptographic).
     private static func fnv1a64(_ string: String) -> UInt64 {
         var hash: UInt64 = 0xcbf29ce484222325
         let prime: UInt64 = 0x100000001b3
@@ -80,17 +66,7 @@ extension SuggestionContextFingerprint {
 }
 
 
-/// In-memory metadata that binds a suggestion to the specific field/context it was generated for.
-///
-/// This is used by guardrails to prevent wrong-field insertion or acceptance after excessive drift.
-///
-/// Note: This should remain lightweight and privacy-safe. It intentionally avoids storing any raw
-/// user text, and should not be persisted.
 public struct SuggestionBinding: Equatable, Sendable {
-    /// Default time window where accepting a suggestion is considered safe.
-    ///
-    /// This is intentionally conservative: AX focus and caret reporting can drift quickly across
-    /// apps, and we prefer forcing regeneration over risking wrong-field insertion.
     public static let defaultFreshnessWindow: TimeInterval = 12
 
     public let stableFieldIdentity: StableFieldIdentity?
@@ -113,7 +89,6 @@ public struct SuggestionBinding: Equatable, Sendable {
         self.generatedAt = generatedAt
     }
 
-    /// Returns true if this binding is older than the provided window.
     public func isStale(now: Date = Date(), freshnessWindow: TimeInterval = Self.defaultFreshnessWindow) -> Bool {
         now.timeIntervalSince(generatedAt) > freshnessWindow
     }

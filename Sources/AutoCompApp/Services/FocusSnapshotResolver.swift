@@ -16,6 +16,7 @@ struct AXFocusSnapshot {
     let isGoogleDocsElement: Bool
     let isCodexComposerElement: Bool
     let selectedRange: NSRange?
+    var axReportedSelectedRange: NSRange? = nil
     let textLength: Int
     let textBeforeCursor: String?
     let textAfterCursor: String?
@@ -212,13 +213,19 @@ struct FocusSnapshotTextCapture: Equatable {
 struct FocusSnapshotResolver {
     private let axHelper: AXHelper
     private let browserResolver: BrowserContextResolver
+    private let chromeTreeActivator: any ChromeAccessibilityTreeActivating
+    private let googleDocsSelectionCorrector: GoogleDocsSelectionCorrector
 
     init(
         axHelper: AXHelper = AXHelper(),
-        browserResolver: BrowserContextResolver = BrowserContextResolver()
+        browserResolver: BrowserContextResolver = BrowserContextResolver(),
+        chromeTreeActivator: any ChromeAccessibilityTreeActivating = ChromeAccessibilityTreeActivator.shared,
+        googleDocsSelectionCorrector: GoogleDocsSelectionCorrector = .shared
     ) {
         self.axHelper = axHelper
         self.browserResolver = browserResolver
+        self.chromeTreeActivator = chromeTreeActivator
+        self.googleDocsSelectionCorrector = googleDocsSelectionCorrector
     }
 
     func resolve() throws -> AXFocusSnapshot {
@@ -232,6 +239,18 @@ struct FocusSnapshotResolver {
         }
 
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        if bundleID == "com.google.Chrome",
+           !chromeTreeActivator.isTreeActive(
+               processID: app.processIdentifier,
+               launchDate: app.launchDate
+           ),
+           Self.focusedWindowShowsGoogleDocsDocument(appElement) {
+            chromeTreeActivator.activateTreeIfNeeded(
+                processID: app.processIdentifier,
+                launchDate: app.launchDate,
+                applicationElement: appElement
+            )
+        }
         guard let focused = axHelper.focusedElement(in: appElement) else {
             throw AXTextContextError.noFocusedElement
         }
@@ -259,15 +278,49 @@ struct FocusSnapshotResolver {
             activeDomain: activeDomain,
             isGoogleDocsElement: isGoogleDocsElement
         )
-        let selectedRange = axHelper.selectedRange(from: focusedElement)
+        if GoogleDocsContext.matches(bundleID: bundleID, domain: domain, appGate: .chrome) {
+            chromeTreeActivator.activateTreeIfNeeded(
+                processID: app.processIdentifier,
+                launchDate: app.launchDate,
+                applicationElement: appElement
+            )
+        }
+        let reportedSelectedRange = axHelper.selectedRange(from: focusedElement)
+        var selectedRange = reportedSelectedRange
+        var googleDocsText: String?
+        if isGoogleDocsElement,
+           GoogleDocsContext.matches(bundleID: bundleID, domain: domain, appGate: .chrome),
+           let reported = reportedSelectedRange,
+           let rawText = axHelper.readableText(from: focusedElement),
+           (rawText as NSString).length <= 200_000 {
+            let text = rawText.replacingOccurrences(of: "\u{00A0}", with: " ")
+            googleDocsText = text
+            let correction = googleDocsSelectionCorrector.correct(
+                reported: reported,
+                text: text,
+                processID: app.processIdentifier,
+                documentID: Self.focusedWindowDocumentURL(appElement).flatMap(Self.googleDocsDocumentKey)
+            )
+            if correction.offset != 0 {
+                GeometryDebug.log("google-docs-selection corrected offset=\(correction.offset) reported=\(reported.location) corrected=\(correction.range.location)")
+            }
+            selectedRange = correction.range
+        }
         let textCapture = FocusSnapshotTextCapture.resolve(
             selectedRange: selectedRange,
-            textLength: axHelper.numberOfCharacters(from: focusedElement),
+            textLength: googleDocsText.map { ($0 as NSString).length }
+                ?? axHelper.numberOfCharacters(from: focusedElement),
             readRange: { range in
-                axHelper.stringForRange(from: focusedElement, range: range)
+                if let googleDocsText {
+                    return UTF16TextRange.substring(
+                        googleDocsText,
+                        enclosedBy: NSRange(location: range.location, length: range.length)
+                    )
+                }
+                return axHelper.stringForRange(from: focusedElement, range: range)
             },
             readFullText: {
-                axHelper.readableText(from: focusedElement)
+                googleDocsText ?? axHelper.readableText(from: focusedElement)
             }
         )
         guard !Self.isMaskedSecureText(textCapture) else {
@@ -291,12 +344,55 @@ struct FocusSnapshotResolver {
             isGoogleDocsElement: isGoogleDocsElement,
             isCodexComposerElement: isCodexComposerElement,
             selectedRange: selectedRange,
+            axReportedSelectedRange: reportedSelectedRange,
             textLength: textCapture.textLength,
             textBeforeCursor: textCapture.textBeforeCursor,
             textAfterCursor: textCapture.textAfterCursor,
             selectedText: textCapture.selectedText,
             fullTextWindow: textCapture.fullTextWindow
         )
+    }
+
+    static func focusedWindowShowsGoogleDocsDocument(_ appElement: AXUIElement) -> Bool {
+        focusedWindowDocumentURL(appElement).map(isGoogleDocsDocumentURL) ?? false
+    }
+
+    static func focusedWindowDocumentURL(_ appElement: AXUIElement) -> URL? {
+        AXUIElementSetMessagingTimeout(appElement, 0.05)
+        defer { AXUIElementSetMessagingTimeout(appElement, 0) }
+        var rawWindow: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElement, kAXFocusedWindowAttribute as CFString, &rawWindow) == .success,
+              let rawWindow, CFGetTypeID(rawWindow) == AXUIElementGetTypeID() else {
+            return nil
+        }
+        let window = unsafeDowncast(rawWindow, to: AXUIElement.self)
+        AXUIElementSetMessagingTimeout(window, 0.05)
+        defer { AXUIElementSetMessagingTimeout(window, 0) }
+        var rawDocument: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window, kAXDocumentAttribute as CFString, &rawDocument) == .success else {
+            return nil
+        }
+        return (rawDocument as? URL) ?? (rawDocument as? String).flatMap(URL.init(string:))
+    }
+
+    static func googleDocsDocumentKey(_ url: URL) -> String? {
+        guard isGoogleDocsDocumentURL(url) else { return nil }
+        let components = url.pathComponents
+        if let index = components.firstIndex(of: "d"), index + 1 < components.count {
+            return components[index + 1]
+        }
+        var trimmed = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        trimmed?.query = nil
+        trimmed?.fragment = nil
+        return trimmed?.string
+    }
+
+    static func isGoogleDocsDocumentURL(_ url: URL) -> Bool {
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+              url.host?.lowercased() == "docs.google.com" else {
+            return false
+        }
+        return url.pathComponents.dropFirst().first == "document"
     }
 
     private static func isMaskedSecureText(_ capture: FocusSnapshotTextCapture) -> Bool {

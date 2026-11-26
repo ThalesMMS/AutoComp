@@ -164,7 +164,7 @@ final class AcceptanceSessionController {
         guard context.app == state.session.target.app,
               context.domain == state.session.target.domain else {
             clearAll()
-            acceptanceGuardLogger.info("acceptance rejected reason=target-changed")
+            Self.traceSession("validate-rejected", reason: "targetChanged", context: context, state: state)
             return .passedThrough(.targetChanged)
         }
 
@@ -177,13 +177,14 @@ final class AcceptanceSessionController {
             || isSameGoogleDocsTextTarget(context: context, state: state)
         guard sameFocusedElement else {
             clearAll()
-            acceptanceGuardLogger.info("acceptance rejected reason=target-changed")
+            Self.traceSession("validate-rejected", reason: "targetChanged", context: context, state: state)
             return .passedThrough(.targetChanged)
         }
 
         if hasActiveSelection(context) {
             guard isOriginalReplacementSelection(context: context, state: state) else {
                 clearAll()
+                Self.traceSession("validate-rejected", reason: "unexpectedSelection", context: context, state: state)
                 return .passedThrough(.unexpectedSelection)
             }
             return .valid
@@ -192,6 +193,7 @@ final class AcceptanceSessionController {
         guard currentSuggestion.acceptedPrefix == state.session.acceptedText,
               currentSuggestion.remainingText == state.session.remainingText else {
             clearAll()
+            Self.traceSession("validate-rejected", reason: "staleSuggestion", context: context, state: state)
             return .passedThrough(.staleSuggestion)
         }
 
@@ -207,10 +209,11 @@ final class AcceptanceSessionController {
             return .valid
         case .targetChanged:
             clearAll()
-            acceptanceGuardLogger.info("acceptance rejected reason=target-changed")
+            Self.traceSession("validate-rejected", reason: "targetChanged", context: context, state: state)
             return .passedThrough(.targetChanged)
         case .typedThrough, .diverged, .exhausted:
             clearAll()
+            Self.traceSession("validate-rejected", reason: "staleContext", context: context, state: state)
             return .passedThrough(.staleContext)
         }
     }
@@ -363,6 +366,7 @@ final class AcceptanceSessionController {
         guard context.app == state.session.target.app,
               context.domain == state.session.target.domain else {
             acceptanceState = nil
+            Self.traceSession("cleared", reason: "app-or-domain", context: context, state: state)
             return .cleared
         }
 
@@ -380,6 +384,7 @@ final class AcceptanceSessionController {
             || isSameGoogleDocsTextTarget(context: context, state: state)
         guard sameFocusedElement else {
             acceptanceState = nil
+            Self.traceSession("cleared", reason: "target-mismatch", context: context, state: state)
             return .cleared
         }
 
@@ -390,6 +395,7 @@ final class AcceptanceSessionController {
             targetMatches: sameFocusedElement
         )
 
+        Self.traceSession("relation", reason: String(describing: relation), context: context, state: state)
         switch relation {
         case .settled, .pendingEcho:
             guard state.source == .acceptance else {
@@ -451,6 +457,22 @@ final class AcceptanceSessionController {
         }
     }
 
+    private static func traceSession(_ action: String, reason: String, context: TextContext, state: AcceptanceState) {
+        let observed = (context.textBeforeCursor as NSString).length
+        let base = (state.session.baseTextBeforeCursor as NSString).length
+        let expected = (state.session.expectedTextBeforeCursor as NSString).length
+        SuggestionPipelineLog.log("acceptance-session", fields: [
+            "action=\(action)",
+            "reason=\(reason.split(separator: "(").first.map(String.init) ?? reason)",
+            "observedLen=\(observed)",
+            "baseLen=\(base)",
+            "expectedLen=\(expected)",
+            "suffixLen=\((context.textAfterCursor as NSString?)?.length ?? 0)",
+            "anchorSuffixLen=\((state.session.target.textAfterCursor as NSString?)?.length ?? 0)",
+            "selection=\(context.selectedRange.map { "\($0.location):\($0.length)" } ?? "nil")"
+        ])
+    }
+
     func shouldHandleAcceptedSuggestionSession(context: TextContext) -> Bool {
         guard let state = acceptanceState else {
             return false
@@ -458,7 +480,6 @@ final class AcceptanceSessionController {
 
         guard context.app == state.session.target.app,
               context.domain == state.session.target.domain else {
-            // Different app/domain: route through the handler so it clears the stale session.
             return true
         }
 
@@ -615,9 +636,6 @@ final class AcceptanceSessionController {
             return LeakedShortcut(suffix: suffix, action: .acceptNextWords)
         }
 
-        // Notes can expose leaked Tab acceptance as a mix of plain spaces and
-        // tab characters in its AX text stream. Limit this repair to Notes,
-        // where Tab has no text-entry meaning while a completion is visible.
         if appBundleID == "com.apple.Notes", suffix.allSatisfy({ $0 == " " || $0 == "\t" }) {
             return LeakedShortcut(suffix: suffix, action: .acceptNextWords)
         }

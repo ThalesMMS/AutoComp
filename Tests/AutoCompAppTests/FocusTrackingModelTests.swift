@@ -34,6 +34,69 @@ final class FocusTrackingModelTests: XCTestCase {
         XCTAssertEqual(context.textBeforeCursor, "Please ")
     }
 
+    func testDocsPlaceholderTextRaisesAccessibilityOfferWithoutContext() async throws {
+        let chrome = AppIdentity(bundleID: "com.google.Chrome", displayName: "Google Chrome", processID: 77)
+        let resolver = StubFocusSnapshotResolver(
+            results: [
+                .success(focusSnapshot(
+                    app: chrome,
+                    focusedElementID: "docs-field",
+                    domain: "docs.google.com",
+                    textBeforeCursor: "\u{200B}",
+                    selectedRange: NSRange(location: 1, length: 0)
+                )),
+                .success(focusSnapshot(
+                    app: chrome,
+                    focusedElementID: "docs-field",
+                    domain: "docs.google.com",
+                    textBeforeCursor: "Hello ",
+                    selectedRange: NSRange(location: 6, length: 0)
+                ))
+            ]
+        )
+        let model = FocusTrackingModel(
+            focusSnapshotResolver: resolver,
+            textGeometryResolver: StubGeometryResolver()
+        )
+
+        do {
+            _ = try await model.currentContext()
+            XCTFail("Expected the Docs placeholder to be rejected")
+        } catch {
+            XCTAssertEqual(error as? AXTextContextError, .noReadableText)
+        }
+        let offer = try XCTUnwrap(model.docsAccessibilityOffer)
+        XCTAssertEqual(offer.processID, 77)
+        XCTAssertEqual(offer.domain, "docs.google.com")
+        XCTAssertEqual(offer.anchorFrame, CGRect(x: 180, y: 110, width: 1, height: 18))
+
+        let context = try await model.currentContext()
+        XCTAssertEqual(context.textBeforeCursor, "Hello ")
+        XCTAssertNil(model.docsAccessibilityOffer)
+    }
+
+    func testZeroWidthTextOnOtherSitesRaisesNoDocsOffer() async throws {
+        let chrome = AppIdentity(bundleID: "com.google.Chrome", displayName: "Google Chrome", processID: 77)
+        let resolver = StubFocusSnapshotResolver(
+            results: [
+                .success(focusSnapshot(
+                    app: chrome,
+                    focusedElementID: "web-field",
+                    domain: "example.com",
+                    textBeforeCursor: "\u{200B}",
+                    selectedRange: NSRange(location: 1, length: 0)
+                ))
+            ]
+        )
+        let model = FocusTrackingModel(
+            focusSnapshotResolver: resolver,
+            textGeometryResolver: StubGeometryResolver()
+        )
+
+        _ = try await model.currentContext()
+        XCTAssertNil(model.docsAccessibilityOffer)
+    }
+
     func testPublishesSnapshotAndIncrementsSequenceOnlyForRealFocusChange() async throws {
         let app = AppIdentity(bundleID: "com.apple.TextEdit", displayName: "TextEdit", processID: 1)
         let resolver = StubFocusSnapshotResolver(

@@ -2,10 +2,6 @@ import AutoCompCore
 
 private let backendHealthLogger = AutoCompLogger(category: "health-backend")
 
-/// Reports whether the selected backend is reachable.
-///
-/// This check relies on existing local state (last probe result + circuit breaker status)
-/// rather than performing network requests directly.
 struct BackendReachabilityHealthCheck {
     static let id = "backend.reachability"
 
@@ -99,7 +95,6 @@ struct BackendReachabilityHealthCheck {
             )
         }
 
-        // Local failures should not block overall app usage the same way remote does.
         let reason = backendStatus.issue?.statusReason ?? backendStatus.title
         let details = backendStatus.issue?.message ?? "Local backend is currently unavailable."
         return HealthCheck(

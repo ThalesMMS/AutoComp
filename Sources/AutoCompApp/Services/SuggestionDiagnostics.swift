@@ -99,7 +99,6 @@ struct SuggestionDiagnostics: Equatable {
         case backendCircuitBreaker = "backend-circuit-breaker"
         case ime = "ime"
 
-        // Domain / web-app rules (non-sensitive; never include full URLs).
         case domainDenied = "domain-denied"
         case domainManualOnly = "domain-manual-only"
         case domainNeedsVisualContext = "domain-needs-visual-context"
@@ -530,7 +529,6 @@ struct SuggestionDiagnostics: Equatable {
             return
         }
 
-        // Reuse the existing eligibility recording so last-decision mapping stays consistent.
         recordEligibility(
             SuggestionEligibilityDecision(
                 outcome: .ineligible(skipReason),
@@ -539,7 +537,6 @@ struct SuggestionDiagnostics: Equatable {
             )
         )
 
-        // Non-sensitive: only a host-ish domain string (no full URLs, no titles).
         let effective = domainResolution.diagnosticValue
         domainRuleSkipCountsByEffectiveDomain[effective, default: 0] += 1
     }

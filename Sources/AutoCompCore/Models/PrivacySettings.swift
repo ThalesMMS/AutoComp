@@ -28,7 +28,6 @@ public struct PrivacySettings: Codable, Equatable, Sendable {
     public var perAppRules: [String: Bool]
     public var perDomainRules: [String: Bool]
 
-    // v2+ domain/web-app rule builder settings
     public var domainWebAppRules: DomainWebAppRules
 
     public init(

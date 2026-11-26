@@ -24,11 +24,8 @@ public enum CaretGeometryProvenance: String, Codable, CaseIterable, Sendable {
 }
 
 public enum CaretGeometryCoordinateSpace: String, Codable, CaseIterable, Sendable {
-    /// Accessibility global coordinates: origin at the upper-left of the main display.
     case accessibilityGlobal
-    /// AppKit global coordinates: origin at the lower-left of the main display.
     case appKitGlobal
-    /// Coordinates relative to one display. Must be converted before global comparisons.
     case screenLocal
     case unknown
 }

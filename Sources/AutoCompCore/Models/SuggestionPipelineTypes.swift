@@ -1,8 +1,6 @@
 import Foundation
 
-/// Shared types used to model suggestion request orchestration as a pipeline.
 public enum SuggestionPipeline {
-    /// Request-scoped data shared between deterministic pipeline steps.
     public struct RequestContext: Sendable {
         public let requestId: UUID
         public let createdAt: Date
@@ -17,7 +15,6 @@ public enum SuggestionPipeline {
         public var visualContextEligibilityDecision: VisualContextEligibilityDecision?
         public var suggestion: Suggestion?
 
-        /// Aggregated diagnostics for this pipeline run.
         public var diagnostics: SuggestionDiagnosticsTypes.Report
 
         public init(
@@ -97,10 +94,6 @@ public enum SuggestionPipeline {
         case ineligible(reason: String)
     }
 
-    /// A structured reason for discarding a request.
-    ///
-    /// Keep this aligned with the engine's existing early-return reasons so that
-    /// logs and diagnostics can be migrated without losing fidelity.
     public struct DiscardReason: Sendable, Equatable {
         public enum Kind: String, Sendable {
             case cancelled
@@ -131,18 +124,13 @@ public enum SuggestionPipeline {
         public static let stale = DiscardReason(kind: .stale)
     }
 
-    /// The output of a pipeline step.
     public enum Outcome<Payload: Sendable>: Sendable, Equatable where Payload: Equatable {
-        /// Continue to the next step.
         case `continue`
 
-        /// Stop the pipeline and discard the request.
         case discard(DiscardReason)
 
-        /// Stop the pipeline and publish a final payload.
         case publish(Payload)
 
-        /// Stop the pipeline due to an error.
         case failure(DiscardReason)
 
         public var isTerminal: Bool {
@@ -155,16 +143,12 @@ public enum SuggestionPipeline {
         }
     }
 
-    /// A single pipeline step that can observe and optionally mutate the context.
-    ///
-    /// Steps should be small and deterministic when possible.
     public protocol Step<Payload>: Sendable {
         associatedtype Payload: Sendable & Equatable
 
         func handle(context: inout RequestContext) async -> Outcome<Payload>
     }
 
-    /// Runs pipeline steps sequentially and short-circuits on terminal outcomes.
     public struct Runner<Payload: Sendable & Equatable>: Sendable {
         private let steps: [any Step<Payload>]
 

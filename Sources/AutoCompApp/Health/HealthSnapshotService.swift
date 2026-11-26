@@ -32,7 +32,6 @@ final class HealthSnapshotService: ObservableObject, HealthSnapshotServicing {
         self.compatibilitySettings = compatibilitySettings
         self.backendStatusProvider = backendStatusProvider
 
-        // Coalesce bursts of signals into a single refresh.
         permissionService.$accessibilityTrusted
             .removeDuplicates()
             .sink { [weak self] _ in self?.refresh() }
@@ -54,8 +53,6 @@ final class HealthSnapshotService: ObservableObject, HealthSnapshotServicing {
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &cancellables)
 
-        // Backend settings are not published; do a lightweight polling refresh when asked by UI.
-        // For now, changes are picked up when refresh() is called.
 
         refresh()
     }
@@ -89,8 +86,6 @@ final class HealthSnapshotService: ObservableObject, HealthSnapshotServicing {
             ).evaluate()
         ]
 
-        // Avoid showing empty UI states when a check returns no actionable information.
-        // Also keep ordering stable for the dashboard.
         snapshot = HealthSnapshot(checks: checks.filter { !$0.isEmpty })
     }
 }

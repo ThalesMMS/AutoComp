@@ -32,8 +32,6 @@ final class SuggestionAcceptanceController {
         let previousContext = currentContext
         let previousSuggestion = suggestion
 
-        // Compute the insertion delta against the *current* host suffix so we don't duplicate
-        // text already present after the cursor in fill-in-middle scenarios.
         let expectedSuffix = previousContext?.textAfterCursor
         guard let acceptedToken = suggestion.acceptNextWord() else {
             return nil

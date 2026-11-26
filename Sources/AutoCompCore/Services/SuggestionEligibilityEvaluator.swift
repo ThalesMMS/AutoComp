@@ -12,7 +12,6 @@ public enum SuggestionEligibilitySkipReason: String, Codable, CaseIterable, Send
     case awaitingSpaceTrigger = "awaiting-space-trigger"
     case manualOnlyWaitingForTrigger = "manual-only-waiting-for-trigger"
 
-    // Domain / web-app rules.
     case domainDenied = "domain-denied"
     case domainManualOnly = "domain-manual-only"
     case domainNeedsVisualContext = "domain-needs-visual-context"

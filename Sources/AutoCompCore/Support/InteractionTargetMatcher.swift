@@ -22,8 +22,6 @@ public struct FocusIdentity: Equatable, Sendable {
     public func matches(_ other: FocusIdentity) -> Bool {
         let metricTolerance: CGFloat = isScreenOCR || other.isScreenOCR ? 16 : 4
         let elementTolerance: CGFloat = isScreenOCR || other.isScreenOCR ? 16 : 8
-        // Metric rects are deliberate shared-target evidence, but use tighter tolerance than the
-        // focused element frame so caret/line drift does not mask a real target change.
         return focusedElementID == other.focusedElementID
             || Self.approximatelySameRect(focusedElementRect, other.focusedElementRect, tolerance: elementTolerance)
             || Self.approximatelySameRect(caretRect, other.caretRect, tolerance: metricTolerance)

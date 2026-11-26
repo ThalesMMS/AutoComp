@@ -82,26 +82,19 @@ enum SuggestionAcceptanceCommandOutcome: Equatable {
 }
 
 private enum SuggestionRefreshSource: Equatable, Sendable {
-    /// Refresh triggered by direct user input observation (key/mouse/etc.).
     case inputEvent(CapturedInputEvent)
 
-    /// Refresh triggered by focus/active-app related events.
     case focusChanged
     case activeAppChanged
 
-    /// Refresh triggered when an acceptance attempt was blocked and we should immediately regenerate.
     case acceptanceGuardrail
 
-    /// Refresh after accepted text should have been published by the host app.
     case postAcceptance(AcceptanceCommandAction)
 
-    /// Refresh after repairing a leaked shortcut suffix in the host app.
     case shortcutLeakRepair
 
-    /// Safety-net refresh used only for adaptive fallback mechanisms (not continuous).
     case fallbackTimer
 
-    /// Passive first refresh used to initialize diagnostics and focus state.
     case startup
 
     var debugName: String {
@@ -222,7 +215,6 @@ final class SuggestionEngine: ObservableObject {
     private var pendingPostAcceptanceCommand: PendingPostAcceptanceCommand?
     private var visualContextRefreshTask: Task<Void, Never>?
 
-    // Refresh single-flight state: prevents overlapping refreshes and coalesces bursts.
     private var refreshTask: Task<Void, Never>?
     private var refreshQueuedSource: SuggestionRefreshSource?
     private var refreshQueuedTraceContext: CompletionTraceContext?
@@ -320,8 +312,6 @@ final class SuggestionEngine: ObservableObject {
             self?.lifecycleController.beginAdaptiveFallbackBurst()
         }
         lifecycleController.onFocusChanged = { [weak self] in
-            // Guardrail: suggestions must not survive a focused element change.
-            // Hide immediately so there is no window where an old suggestion could be accepted.
             self?.guardrailLogger.info("guardrail event=focus-changed action=hide")
             self?.closePostAcceptanceCommandWindow(reason: .focusChanged)
             self?.hideSuggestion(reason: "focus-changed", context: self?.currentContext)
@@ -633,9 +623,6 @@ final class SuggestionEngine: ObservableObject {
             return
         }
 
-        // latest-request-wins starts at input observation, not after AX catches
-        // up. This closes the window where an older debounce/provider could
-        // fire while the newest key is still waiting for host publication.
         predictionController.cancelAll()
         hostPublishAwaiter.cancelAll(reason: "new-input-\(event.eventKind.rawValue)")
 
@@ -1227,7 +1214,6 @@ final class SuggestionEngine: ObservableObject {
             guardrailLogger.info("guardrail event=accept-block action=regenerate reason=\(reason.rawValue) actionKind=\(action.debugName)")
             hideSuggestion(reason: "acceptance-guardrail-\(reason.rawValue)", context: context)
 
-            // Immediately regenerate for the current live context without relying on automatic eligibility.
             currentContext = context
             predictionController.cancelAll()
             requestCompletion(for: context, invocation: .manual)
@@ -1622,7 +1608,6 @@ final class SuggestionEngine: ObservableObject {
             "queued=\(queuedDebugName)"
         ])
 
-        // Single-flight: if a refresh is already running, remember we need another pass.
         if refreshTask != nil {
             if let queued = refreshQueuedSource,
                queued.coalescingPriority > source.coalescingPriority {
@@ -1630,7 +1615,6 @@ final class SuggestionEngine: ObservableObject {
                 finishTrace(traceContext, reason: .superseded, outcome: .cancelled)
                 return
             }
-            // Coalesce: keep the most recent trigger as the queued source for diagnostics.
             if let queuedTraceContext = refreshQueuedTraceContext,
                queuedTraceContext.traceID != traceContext.traceID {
                 finishTrace(queuedTraceContext, reason: .superseded, outcome: .cancelled)
@@ -1952,8 +1936,6 @@ final class SuggestionEngine: ObservableObject {
                 return
             }
 
-            // Debounce: hide the current suggestion and wait for the user to
-            // stop typing before requesting a new completion.
             hideSuggestion(reason: "eligible-new-context", context: context)
             inputController.clearSuggestionTrigger()
             let route = routingPolicy()?.activeKind ?? .remote
@@ -2291,14 +2273,6 @@ final class SuggestionEngine: ObservableObject {
     }
 
     private func visualContextEligibilitySatisfied(for context: TextContext) -> Bool {
-        // Visual context is satisfied when:
-        // - a visual context provider exists, AND
-        // - privacy settings enable screen context, AND
-        // - screen recording permission is available, AND
-        // - a cache entry is already ready for the focused target.
-        //
-        // Capture runs out-of-band; this gate prevents required-visual domains from
-        // falling back to a prompt without the cache.
         guard let coordinator = visualContextProvider as? VisualContextCoordinator else {
             return false
         }
@@ -2348,7 +2322,6 @@ final class SuggestionEngine: ObservableObject {
         case .compatibility, .manualOnlyWaitingForTrigger, .sentenceComplete, .domainDenied:
             hideSuggestion(reason: decision.skipReason?.rawValue ?? "ineligible", context: context)
         case .domainManualOnly, .domainNeedsVisualContext:
-            // Treat these similarly to other "waiting" states.
             currentContext = context
             predictionController.cancelAll()
             hideSuggestion(reason: decision.skipReason?.rawValue ?? "ineligible", context: context)

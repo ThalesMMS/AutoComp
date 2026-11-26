@@ -6,9 +6,6 @@ public enum SuggestionPublicationPolicy {
         case suppressEmpty
     }
 
-    /// Applies the final, content-only normalization used immediately before a
-    /// suggestion reaches a presenter. Keeping this policy in AutoCompCore lets
-    /// headless evaluation exercise the same behavior as the app.
     public static func evaluate(_ suggestion: Suggestion, for context: TextContext) -> Decision {
         guard endsWithTriggerWhitespace(context.textBeforeCursor) else {
             return suggestion.visibleText.isEmpty ? .suppressEmpty : .publish(suggestion)

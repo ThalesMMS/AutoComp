@@ -1,9 +1,5 @@
 import AutoCompCore
 
-/// Pure mapping for which sections of Model Settings should be shown for a given backend.
-///
-/// Note: This is deliberately kept in the test bundle so we can regression-test the intended
-/// UX mapping without forcing the app target to expose private view-only types.
 enum ModelSettingsVisibleSection: Hashable {
     case backendSelection
     case remoteConsent

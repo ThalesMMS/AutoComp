@@ -87,7 +87,6 @@ run_without_llama_env() (
 split_expected_targets() {
   local raw="${AUTOCOMP_CI_EXPECT_TEST_TARGETS:-AutoCompCoreTests AutoCompAppTests AutoCompBenchTests}"
   raw="${raw//,/ }"
-  # shellcheck disable=SC2206
   EXPECTED_TARGETS=($raw)
 }
 

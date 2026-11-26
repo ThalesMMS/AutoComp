@@ -1,9 +1,5 @@
 import Foundation
 
-/// Maps provider/network errors into pipeline discard reasons.
-///
-/// This centralizes the translation of various provider implementations' errors
-/// into a small set of structured, user/debuggable discard reasons.
 public struct ProviderInvocationErrorMapper: Sendable {
     public init() {}
 
@@ -43,7 +39,6 @@ public struct ProviderInvocationErrorMapper: Sendable {
     }
 }
 
-/// Optional protocol for provider implementations to expose a domain issue.
 public protocol BackendConnectivityIssueProviding {
     var connectivityIssue: BackendConnectivityIssue { get }
 }

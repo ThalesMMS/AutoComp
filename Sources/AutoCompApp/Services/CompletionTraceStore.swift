@@ -1,10 +1,6 @@
 import AutoCompCore
 import Foundation
 
-/// Writes privacy-safe completion events on a utility queue.
-///
-/// Callers only enqueue typed records; disk failures and rotation never block or
-/// fail the autocomplete path.
 final class CompletionTraceStore: CompletionTraceRecording, @unchecked Sendable {
     private let directory: URL
     private let fileManager: FileManager

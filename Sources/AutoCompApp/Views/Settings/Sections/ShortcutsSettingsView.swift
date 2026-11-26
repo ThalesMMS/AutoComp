@@ -204,13 +204,11 @@ private struct ShortcutRecorderButton: View {
                 Text("Press Esc to cancel")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    // Keep the guidance accessible even if VoiceOver focus remains on the button.
                     .accessibilityLabel("Press Escape to cancel")
             } else if let inlineConfirmationText {
                 Text(inlineConfirmationText)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
-                    // Prevent layout jumps by reserving roughly the same height as the guidance row.
                     .transition(.opacity)
                     .accessibilityIdentifier("ShortcutRecorderConfirmationText.\(command.rawValue)")
                     .accessibilityLabel(inlineConfirmationText)
@@ -348,8 +346,6 @@ private final class ShortcutCaptureNSView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        // Clicking elsewhere in the window should cancel recording so we don't
-        // leave the recorder in a stuck state.
         if isActive {
             cancelRecording()
             return
@@ -375,7 +371,6 @@ private final class ShortcutCaptureNSView: NSView {
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
 
-        // Losing the hosting window (settings closed) should cancel any in-flight recording.
         if newWindow == nil, isActive {
             cancelRecording()
         }

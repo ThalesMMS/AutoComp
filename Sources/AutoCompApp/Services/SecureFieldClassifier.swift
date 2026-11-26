@@ -81,13 +81,13 @@ enum SecureFieldClassifier {
     private static func isMaskedValue(_ value: String) -> Bool {
         let maskScalars: Set<UnicodeScalar> = [
             "*",
-            "\u{2022}", // bullet
-            "\u{2023}", // triangular bullet
-            "\u{2024}", // one dot leader
-            "\u{2027}", // hyphenation point
-            "\u{2219}", // bullet operator
-            "\u{25CF}", // black circle
-            "\u{25E6}"  // white bullet
+            "\u{2022}",
+            "\u{2023}",
+            "\u{2024}",
+            "\u{2027}",
+            "\u{2219}",
+            "\u{25CF}",
+            "\u{25E6}"
         ]
         let visibleScalars = value.unicodeScalars.filter {
             !CharacterSet.whitespacesAndNewlines.contains($0)

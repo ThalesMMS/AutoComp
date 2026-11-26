@@ -17,7 +17,7 @@ final class PrivacyPolicyTextTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("Counters and latency reports are stored locally as numbers only"))
         XCTAssertTrue(settingsSource.contains("Remote backend"))
         XCTAssertTrue(settingsSource.contains("Domain collection rules"))
-        XCTAssertTrue(settingsSource.contains("PrivacySettings.normalizedDomain"))
+        XCTAssertTrue(settingsSource.contains("DomainNormalization.canonicalDomainStringAllowingEmpty(from: draftPrivacyDomain)"))
         XCTAssertTrue(settingsSource.contains("Delete All Local Privacy Data"))
         XCTAssertTrue(settingsSource.contains("remoteBackendExposure(sourceEnabled: settings.clipboardContextEnabled)"))
         XCTAssertTrue(settingsSource.contains("remoteBackendExposure(sourceEnabled: settings.screenContextEnabled)"))
@@ -28,30 +28,4 @@ final class PrivacyPolicyTextTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("Prompt examples"))
         XCTAssertTrue(settingsSource.contains("personalizationPromptSampleLimit"))
     }
-
-    func testPrivacyDocumentationCoversSourceLimitsAndDeletion() throws {
-        let root = try packageRoot()
-        let document = try String(
-            contentsOf: root.appendingPathComponent("Docs/PrivacyPolicy.md"),
-            encoding: .utf8
-        )
-        let readme = try String(
-            contentsOf: root.appendingPathComponent("README.md"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(document.contains("| AX text | On while autocomplete is enabled | Completion request |"))
-        XCTAssertTrue(document.contains("| Clipboard | Off | Optional context |"))
-        XCTAssertTrue(document.contains("| Screen OCR | Off | Visual context and geometry fallback |"))
-        XCTAssertTrue(document.contains("| Debug logs | Sensitive content off | Diagnostics | No |"))
-        XCTAssertTrue(document.contains("| Productivity metrics | On | Local value feedback and redacted latency reports | No |"))
-        XCTAssertTrue(document.contains("numeric counters and stage latency values only"))
-        XCTAssertTrue(document.contains("Personalization strength controls how many local writing examples can be included in a prompt."))
-        XCTAssertTrue(document.contains("Domain privacy rules do not silently change the selected completion backend."))
-        XCTAssertTrue(document.contains("domain as unknown"))
-        XCTAssertTrue(document.contains("unavailable-appleevents-denied"))
-        XCTAssertTrue(document.contains("resets productivity metrics"))
-        XCTAssertTrue(readme.contains("local productivity metrics"))
-    }
-
 }

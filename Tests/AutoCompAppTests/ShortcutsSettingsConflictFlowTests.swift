@@ -6,7 +6,6 @@ final class ShortcutsSettingsConflictFlowTests: XCTestCase {
     func testProposingConflictingBindingIsRejectedAndReturnsOwnerCommand() {
         let settings = KeyboardShortcutSettings.defaults
 
-        // Pick a known default binding that exists on another command.
         let existingOwner: KeyboardShortcutCommand = .manualTrigger
         let proposedCommand: KeyboardShortcutCommand = .dismissSuggestion
         let conflictingBinding = settings[existingOwner]
@@ -27,7 +26,6 @@ final class ShortcutsSettingsConflictFlowTests: XCTestCase {
             }
         }
 
-        // Ensure the current settings were not mutated.
         XCTAssertEqual(settings[proposedCommand], KeyboardShortcutSettings.defaults[proposedCommand])
     }
 }

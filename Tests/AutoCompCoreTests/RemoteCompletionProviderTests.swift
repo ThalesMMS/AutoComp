@@ -77,6 +77,39 @@ final class RemoteCompletionProviderTests: XCTestCase {
         }
     }
 
+    func testChoicesWithoutCompletionFieldsAreMalformedNotEmpty() async throws {
+        for body in [
+            #"{"choices":[{}]}"#,
+            #"{"choices":[{},{"message":{"role":"assistant","content":null}}]}"#
+        ] {
+            let provider = RemoteCompletionProvider(
+                configuration: remoteConfiguration(),
+                urlSession: MockURLSession(data: Data(body.utf8), response: okResponse())
+            )
+
+            do {
+                _ = try await provider.complete(context: makeContext())
+                XCTFail("Expected a malformed response for \(body)")
+            } catch let error as RemoteCompletionError {
+                XCTAssertEqual(error.issue, .malformedResponse, body)
+            }
+        }
+    }
+
+    func testUsableChoiceStillWinsOverAMalformedSibling() async throws {
+        let provider = RemoteCompletionProvider(
+            configuration: remoteConfiguration(),
+            urlSession: MockURLSession(
+                data: Data(#"{"choices":[{},{"message":{"role":"assistant","content":"review this today."}}]}"#.utf8),
+                response: okResponse()
+            )
+        )
+
+        let suggestion = try await provider.complete(context: makeContext())
+
+        XCTAssertEqual(suggestion.visibleText, "review this today.")
+    }
+
     func testOpenAICompatibleHTTPErrorFixturesMapActionably() async throws {
         let cases: [(fixture: String, statusCode: Int, issue: BackendConnectivityIssue, messageFragment: String)] = [
             ("error_401.json", 401, .unauthorized, "API key"),

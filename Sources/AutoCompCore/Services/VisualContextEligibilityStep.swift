@@ -1,9 +1,5 @@
 import Foundation
 
-/// Pipeline step that decides whether visual context should be considered for the current request.
-///
-/// This step is intentionally limited to *eligibility* checks; it does not perform any screenshot
-/// capture or OCR. The orchestration layer may use the typed decision to trigger capture.
 public struct VisualContextEligibilityStep<Payload: Sendable & Equatable>: SuggestionPipeline.Step {
     public typealias Context = SuggestionPipeline.RequestContext
     public typealias Decision = SuggestionPipeline.VisualContextEligibilityDecision

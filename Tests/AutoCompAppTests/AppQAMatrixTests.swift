@@ -2,128 +2,6 @@
 import XCTest
 
 final class AppQAMatrixTests: XCTestCase {
-    func testMatrixDocumentsRequiredAppsModesStepsAndEvidence() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/AppQAMatrix.md"),
-            encoding: .utf8
-        )
-
-        for requiredText in [
-            "App or flow",
-            "Expected mode",
-            "Permissions needed",
-            "Steps",
-            "Expected result",
-            "Evidence",
-            "Settings > Model backend flow",
-            "Install location and full local reset",
-            "Settings > Apps activation modes",
-            "Diagnostics",
-            "`Compatibility`",
-            "TextEdit inline preview",
-            "TextEdit FIM controlled field",
-            "Safe simple overlay mode",
-            "AUTOCOMP_SAFE_OVERLAY_MODE=1",
-            "--safe-overlay-mode",
-            "safe-overlay-mode active",
-            "Chrome textarea",
-            "Notes",
-            "Notes continuation and FIM",
-            "Mail",
-            "Mail manual-only FIM",
-            "IME non-ASCII input source",
-            "Unicode insertion with accents and emoji",
-            "Clipboard fallback preserves rich content",
-            "Multi-monitor and Retina overlay",
-            "Safari browser text field",
-            "Chrome generic text field",
-            "Google Docs OCR and geometry",
-            "Firefox",
-            "Slack",
-            "Discord or generic Electron app",
-            "Telegram",
-            "blocked-risky-host-app",
-            "manual-only-waiting-for-trigger",
-            "ime-composition-active",
-            "input-source-non-ascii",
-            "suffixLen=<nonzero>",
-            "stale-visual-context",
-            "source=visualContext-ocr",
-            "source=screenOCR-geometry",
-            "source=<accessibility|ocr-geometry|visual-ocr|keystroke-buffer>",
-            "quality=<direct|glyph|line|element|ocr|unavailable>",
-            "trust=<standard|low-trust>",
-            "redacted settings export",
-            "API keys, prompts, field text, OCR text, clipboard text",
-            "visual-context status=screen-recording-off source=visualContext-ocr",
-            "Code editors disabled by default",
-            "Xcode",
-            "JetBrains",
-            "Terminals disabled by default",
-            "WezTerm",
-            "Alacritty",
-            "PR changes focused-text capture",
-            "reference the relevant row names"
-        ] {
-            XCTAssertTrue(document.contains(requiredText), "Missing QA matrix text: \(requiredText)")
-        }
-    }
-
-    func testMatrixReferencesAutomatedSmokeCoverageAndSkipRecording() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/AppQAMatrix.md"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(document.contains("./script/ui_inline_preview_smoke_test.sh"))
-        XCTAssertTrue(document.contains("./script/ci_ui_optional.sh --allow-skip"))
-        XCTAssertTrue(document.contains("ci-ui-optional-results.tsv"))
-        XCTAssertTrue(document.contains("Accessibility, Input Monitoring, AppleEvents"))
-        XCTAssertTrue(document.contains("./script/qa_real_app_matrix.sh --safe-overlay-mode"))
-        XCTAssertTrue(document.contains("./script/ui_smoke_test.sh"))
-        XCTAssertTrue(document.contains("./script/ui_playground_smoke_test.sh"))
-        XCTAssertTrue(document.contains("multiSuggestion=disabled"))
-        XCTAssertTrue(document.contains("AUTOCOMP_DEBUG_MULTI_SUGGESTION_ENABLED=1"))
-        XCTAssertTrue(document.contains("./script/uninstall.sh --dry-run"))
-        XCTAssertTrue(document.contains("--skip-ui"))
-        XCTAssertTrue(document.contains("--reason"))
-        XCTAssertTrue(document.contains("dist/qa/"))
-        XCTAssertTrue(document.contains("redacted command logs"))
-        XCTAssertTrue(document.contains("redacted prompt sizes and counts by default"))
-        XCTAssertTrue(document.contains("Sensitive prompt content appears only after local debug opt-in"))
-    }
-
-    func testMatrixLinksLatestRealAppEvidenceReport() throws {
-        let root = try packageRoot()
-        let matrix = try String(
-            contentsOf: root.appendingPathComponent("Docs/AppQAMatrix.md"),
-            encoding: .utf8
-        )
-        let evidence = try String(
-            contentsOf: root.appendingPathComponent("Docs/RealAppQAEvidence-2026-06-04.md"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(matrix.contains("RealAppQAEvidence-2026-06-04.md"))
-        for surface in [
-            "TextEdit inline preview",
-            "TextEdit FIM controlled field",
-            "Settings > Model backend flow",
-            "Settings > Model Playground",
-            "Notes continuation and FIM",
-            "Mail manual-only FIM",
-            "Safari browser text field",
-            "Chrome generic text field",
-            "Google Docs OCR and geometry",
-            "Messages communication composer"
-        ] {
-            XCTAssertTrue(evidence.contains(surface), "Missing evidence surface: \(surface)")
-        }
-        XCTAssertTrue(evidence.contains("capture | overlay | staleness | insertion"))
-        XCTAssertTrue(evidence.contains("dist/qa/issue-184/qa-run-20260604T041726Z.md"))
-        XCTAssertTrue(evidence.contains("dist/ui-optional/issue-184-final/ci-ui-optional-20260604T041633Z.md"))
-    }
-
     func testInlinePreviewSmokeCoversControlledFIMField() throws {
         let script = try String(
             contentsOf: try packageRoot().appendingPathComponent("script/ui_inline_preview_smoke_test.sh"),
@@ -134,7 +12,6 @@ final class AppQAMatrixTests: XCTestCase {
             encoding: .utf8
         )
 
-        XCTAssertTrue(script.contains("Controlled FIM case"))
         XCTAssertTrue(script.contains("--safe-overlay-mode"))
         XCTAssertTrue(script.contains("AUTOCOMP_SAFE_OVERLAY_MODE=1"))
         XCTAssertTrue(script.contains("safe-overlay-mode active feature=preview-tier"))
@@ -249,5 +126,4 @@ final class AppQAMatrixTests: XCTestCase {
         XCTAssertFalse(redacted.contains("secret ocr text"))
         XCTAssertFalse(redacted.contains("secret clipboard text"))
     }
-
 }

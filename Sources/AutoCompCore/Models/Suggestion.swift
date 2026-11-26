@@ -14,19 +14,10 @@ public struct Suggestion: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let baseContextID: UUID
 
-    /// Guardrail metadata for binding a suggestion to the context it was generated for.
-    ///
-    /// This is intentionally **not** `Codable`: suggestions may flow through Codable pipelines
-    /// (e.g. diagnostics), but binding is in-memory only and should be cleared on hide/invalidate.
     public var binding: SuggestionBinding?
 
-    /// In-memory correlation metadata for the suggestion lifecycle.
-    ///
-    /// Like `binding`, this is excluded from Codable persistence so trace
-    /// identifiers cannot accidentally become a user-content storage format.
     public var traceContext: CompletionTraceContext?
 
-    /// In-memory streaming ownership. Excluded from Codable persistence.
     public var streamingMetadata: SuggestionStreamingMetadata?
 
     public var visibleText: String

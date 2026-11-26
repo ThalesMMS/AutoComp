@@ -105,14 +105,14 @@ enum CapturedInputEvent: Equatable, Sendable {
     }
 
     private static let clearOnlyTextMutationKeyCodes: Set<UInt16> = [
-        51,  // Delete
-        117  // Forward delete
+        51,
+        117
     ]
 
     private static let hostPublishingShortcutMutationKeyCodes: Set<UInt16> = [
-        6,  // Z: undo/redo can change focused text.
-        7,  // X: cut can change focused text.
-        9   // V: paste can change focused text.
+        6,
+        7,
+        9
     ]
 }
 

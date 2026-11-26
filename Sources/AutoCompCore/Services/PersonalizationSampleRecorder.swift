@@ -155,8 +155,6 @@ public final class PersonalizationSampleRecorder: @unchecked Sendable {
         }
     }
 
-    // Heuristic local PII guardrails. These reduce obvious sensitive samples but
-    // are not a complete data-loss-prevention classifier.
     private static let sensitivePatterns = [
         #"(?i)\b(pass(word|code|phrase)?|secret|token|api[_\s-]?key)\b\s*[:=]"#,
         #"\b(?:\d[ -]?){13,19}\b"#,

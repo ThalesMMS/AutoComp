@@ -3,31 +3,6 @@ import Foundation
 import XCTest
 
 final class DependencyDecisionsTests: XCTestCase {
-    func testDependencyDecisionsDocumentStatusesAndTriggers() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/DependencyDecisions.md"),
-            encoding: .utf8
-        )
-
-        for requiredText in [
-            "## Accepted Dependencies",
-            "## Deferred Dependencies",
-            "SwiftProtobuf",
-            "Defer until binary protocol/daemon",
-            "CwlUtils",
-            "Defer; prefer internal helpers",
-            "Sparkle",
-            "Sentry",
-            "GRDB",
-            "Zstandard",
-            "MASShortcut",
-            "## Package Rules",
-            "## Reevaluation Checklist"
-        ] {
-            XCTAssertTrue(document.contains(requiredText), "Missing dependency decision text: \(requiredText)")
-        }
-    }
-
     func testDeferredDependenciesAreNotAddedToPackageManifest() throws {
         let package = try String(
             contentsOf: try packageRoot().appendingPathComponent("Package.swift"),
@@ -45,5 +20,4 @@ final class DependencyDecisionsTests: XCTestCase {
             XCTAssertFalse(package.contains(deferredDependency), "Package.swift should not include \(deferredDependency)")
         }
     }
-
 }

@@ -85,8 +85,7 @@ final class OptionalUIScriptTests: XCTestCase {
         XCTAssertTrue(script.contains("defaults write com.autocomp.AutoComp advancedOverlayFailureCount -int 0"))
         XCTAssertFalse(script.contains("/usr/bin/log show --last 30s"))
         XCTAssertTrue(geometryDebugSource.contains("AUTOCOMP_GEOMETRY_DEBUG_LOG_FILE"))
-        XCTAssertTrue(geometryDebugSource.contains("writeUnredactedDebugArtifact"))
-        XCTAssertTrue(geometryDebugSource.contains("intentionally unredacted"))
+        XCTAssertTrue(geometryDebugSource.contains("unredactedSink: writeUnredactedDebugArtifact"))
         XCTAssertTrue(geometryDebugSource.contains("AutoCompGeometry \\(resolvedMessage)"))
     }
 

@@ -55,6 +55,7 @@ final class AppController: ObservableObject {
     private var onboardingWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
+    private let docsAccessibilityOfferPanel = DocsAccessibilityOfferPanel()
     private var windowCloseObserver: NSObjectProtocol?
     private var pipelineSuspensionHandlerID: UUID?
     private var hasStarted = false
@@ -141,6 +142,14 @@ final class AppController: ObservableObject {
             }
         }
 
+        focusTrackingModel.$docsAccessibilityOffer
+            .combineLatest(suggestionEngine.$isAutocompleteEnabled)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] offer, autocompleteEnabled in
+                self?.showDocsAccessibilityOffer(autocompleteEnabled ? offer : nil)
+            }
+            .store(in: &cancellables)
+
         inlineCommandCoordinator.onStateChanged = { [weak self] active, capabilities in
             guard let self else {
                 return
@@ -156,6 +165,27 @@ final class AppController: ObservableObject {
             self?.start()
             self?.openRequestedDebugWindowIfNeeded()
         }
+    }
+
+    private func showDocsAccessibilityOffer(_ offer: DocsAccessibilityOffer?) {
+        guard let offer, !isDeniedByDomainRule(bundleID: offer.bundleID, domain: offer.domain) else {
+            docsAccessibilityOfferPanel.present(nil)
+            return
+        }
+        docsAccessibilityOfferPanel.present(offer)
+    }
+
+    private func isDeniedByDomainRule(bundleID: String, domain: String?) -> Bool {
+        let resolution = DomainRuleResolver().resolve(
+            input: DomainRuleResolver.Input(
+                appBundleID: bundleID,
+                activeDomain: domain.flatMap(DomainNormalization.canonicalDomainString(from:))
+            ),
+            userRuleset: privacySettingsStore.load().domainWebAppRules.ruleset,
+            fallbackRuleset: .autocompleteProductionDefaults
+        )
+        if case .deny = resolution.effectiveAction { return true }
+        return false
     }
 
     func start() {

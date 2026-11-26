@@ -88,10 +88,16 @@ public struct PromptBuilder: Sendable {
     }
 
     public func mode(for context: TextContext) -> CompletionRequestMode {
-        if hasUsefulText(context.textAfterCursor) || hasUsefulText(context.selectedText) {
+        if hasUsefulText(Self.sameLineText(after: context.textAfterCursor)) || hasUsefulText(context.selectedText) {
             return .fillInMiddle
         }
         return .continuation
+    }
+
+    static func sameLineText(after text: String?) -> String? {
+        guard let text else { return nil }
+        guard let lineEnd = text.firstIndex(where: \.isNewline) else { return text }
+        return String(text[..<lineEnd])
     }
 
     public func truncatedTextBeforeCursor(for context: TextContext) -> String {
@@ -163,7 +169,6 @@ public struct PromptBuilder: Sendable {
         )
     }
 
-    /// The supplied visual context is expected to be privacy-filtered before rendering.
     public func prompt(
         for context: TextContext,
         privacySettings: PrivacySettings = PrivacySettings(),

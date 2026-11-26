@@ -51,6 +51,7 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
     @Published private(set) var focusChangeSequence: UInt64 = 0
     @Published private(set) var capability: FocusFieldCapability = .unknown
     @Published private(set) var rejectionReason: String?
+    @Published private(set) var docsAccessibilityOffer: DocsAccessibilityOffer?
     private(set) var lastFocusContextLatencyReport: FocusContextLatencyReport?
     private(set) var lastDomainResolution: BrowserDomainResolution?
     private(set) var capabilityFlickerStats = FocusCapabilityFlickerStats()
@@ -98,6 +99,7 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
         lastFocusContextLatencyReport = nil
         var resolvedFocusSnapshot: AXFocusSnapshot?
         var resolvedGeometry: AXTextGeometrySnapshot?
+        var pendingDocsAccessibilityOffer: DocsAccessibilityOffer?
         do {
             let axCaptureStartedAt = ContinuousClock.now
             let focusSnapshot = try focusSnapshotResolver.resolve()
@@ -107,6 +109,27 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
             let geometryStartedAt = ContinuousClock.now
             var geometry = textGeometryResolver.resolve(snapshot: focusSnapshot)
             resolvedGeometry = geometry
+            if DocsAccessibilityOffer.isWarranted(
+                bundleID: focusSnapshot.bundleID,
+                domain: focusSnapshot.domain,
+                exposedText: [focusSnapshot.textBeforeCursor, focusSnapshot.selectedText, focusSnapshot.textAfterCursor]
+            ) {
+                pendingDocsAccessibilityOffer = DocsAccessibilityOffer(
+                    processID: focusSnapshot.app.processID,
+                    processLaunch: NSRunningApplication(processIdentifier: focusSnapshot.app.processID)?.launchDate,
+                    bundleID: focusSnapshot.bundleID,
+                    domain: focusSnapshot.domain,
+                    editingElement: focusSnapshot.focusedElement,
+                    anchorFrame: geometry.caretRect ?? geometry.focusedElementRect
+                )
+                SuggestionPipelineLog.log("context-capture-rejected", fields: [
+                    "reason=google-docs-accessibility-off",
+                    "appBundle=\(focusSnapshot.bundleID)",
+                    "domain=\(focusSnapshot.domain ?? "nil")",
+                    "textLength=\(focusSnapshot.textLength)"
+                ])
+                throw AXTextContextError.noReadableText
+            }
             let selectedRange = focusSnapshot.selectedRange
             let textBeforeCursor = focusSnapshot.textBeforeCursor
             let textAfterCursor = focusSnapshot.textAfterCursor
@@ -239,7 +262,8 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
             if let preservedContext = await publishRejection(
                 error,
                 focusSnapshot: resolvedFocusSnapshot,
-                geometry: resolvedGeometry
+                geometry: resolvedGeometry,
+                docsAccessibilityOffer: pendingDocsAccessibilityOffer
             ) {
                 SuggestionPipelineLog.log("context-capability-flicker-suppressed", fields: [
                     "reason=\(capabilityFlickerStats.lastReason ?? "unknown")"
@@ -287,6 +311,7 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
         )
         capabilityFlickerGate.recordSuccessfulRead()
         capabilityFlickerStats = capabilityFlickerGate.stats
+        updateDocsAccessibilityOffer(nil)
         return publishedContext
     }
 
@@ -294,8 +319,10 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
     private func publishRejection(
         _ error: Error,
         focusSnapshot: AXFocusSnapshot? = nil,
-        geometry: AXTextGeometrySnapshot? = nil
+        geometry: AXTextGeometrySnapshot? = nil,
+        docsAccessibilityOffer: DocsAccessibilityOffer? = nil
     ) -> TextContext? {
+        updateDocsAccessibilityOffer(docsAccessibilityOffer)
         let rejectedCapability = Self.capability(for: error)
         let sameStableField = isSameStableField(
             focusSnapshot: focusSnapshot,
@@ -316,6 +343,13 @@ final class FocusTrackingModel: ObservableObject, TextContextProvider, FocusCont
         snapshot = nil
         lastDomainResolution = nil
         return nil
+    }
+
+    @MainActor
+    private func updateDocsAccessibilityOffer(_ offer: DocsAccessibilityOffer?) {
+        if docsAccessibilityOffer != offer {
+            docsAccessibilityOffer = offer
+        }
     }
 
     @MainActor

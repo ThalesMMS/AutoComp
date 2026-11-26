@@ -45,6 +45,27 @@ final class BackendHealthMonitorTests: XCTestCase {
         XCTAssertTrue(monitor.allowsAutomaticTrigger(at: now.addingTimeInterval(34)))
     }
 
+    func testEmptyCompletionIsNotReportedAsBackendIssue() throws {
+        let now = Date(timeIntervalSince1970: 100)
+        var monitor = BackendHealthMonitor(
+            circuitBreaker: RemoteCircuitBreaker(failureThreshold: 3, suppressionInterval: 30)
+        )
+
+        _ = monitor.recordFailure(RemoteCompletionError.connectivity(.timeout), at: now)
+        let summary = try XCTUnwrap(monitor.recordFailure(RemoteCompletionError.emptyResponse, at: now.addingTimeInterval(1)))
+
+        XCTAssertEqual(summary.state, .connected)
+        XCTAssertNil(summary.issue)
+        XCTAssertEqual(monitor.circuitBreaker.consecutiveFailures, 0)
+
+        let malformed = try XCTUnwrap(monitor.recordFailure(
+            RemoteCompletionError.connectivity(.malformedResponse),
+            at: now.addingTimeInterval(2)
+        ))
+        XCTAssertEqual(malformed.state, .disconnected)
+        XCTAssertEqual(malformed.issue, .malformedResponse)
+    }
+
     func testConfigurationFailuresDoNotOpenBreaker() throws {
         let now = Date(timeIntervalSince1970: 100)
         var monitor = BackendHealthMonitor(

@@ -31,11 +31,8 @@ final class StaleWorkStepTests: XCTestCase {
             return await step.handle(context: &context)
         }.value
 
-        // This task is not cancelled, so it should continue.
         XCTAssertEqual(outcome, .continue)
 
-        // We can't reliably cancel the task after creation without additional synchronization.
-        // Validate the cancellation path by explicitly cancelling before awaiting.
         let cancellationTask = Task<SuggestionPipeline.Outcome<String>, Never> {
             var context = SuggestionPipeline.RequestContext(requestId: requestId)
             return await step.handle(context: &context)

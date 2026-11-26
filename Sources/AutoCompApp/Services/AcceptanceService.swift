@@ -206,9 +206,6 @@ protocol ShortcutLeakRepairing: AnyObject {
 
 @MainActor
 final class AcceptanceService: TextInserter, ShortcutLeakRepairing {
-    // Note: acceptance insertion is currently performed via synthetic typing/paste events.
-    // Suffix-overlap trimming (avoid duplicating text already present after the cursor) is handled
-    // at the acceptance computation layer where the full `TextContext` is available.
 
     private let inputSuppressionController: InputSuppressionController?
     private let insertionPolicy: AcceptanceInsertionPolicy
@@ -372,18 +369,12 @@ final class AcceptanceService: TextInserter, ShortcutLeakRepairing {
             try pasteboardRecoveryStore?.save(recoverySnapshot)
             shouldUseRecoveryMarker = pasteboardRecoveryStore != nil
         } catch {
-            // The in-memory transaction can still restore safely in this process. Keep the
-            // ownership marker so a concurrent user clipboard change remains protected.
             shouldUseRecoveryMarker = pasteboardRecoveryStore != nil
             acceptanceLogger.error("pasteboard-recovery degraded reason=snapshot-save-failed fallback=marker-only")
         }
 
         transaction.writeTemporaryString(text, to: pasteboard, includeRecoveryMarker: shouldUseRecoveryMarker)
 
-        // Ensure clipboard restoration is attempted on *all* exit paths.
-        //
-        // Note: restoration itself is guarded by a recovery marker to avoid overwriting newer user clipboard
-        // data if the clipboard changed during insertion.
         defer {
             if clipboardRestoreDelay <= 0 {
                 transaction.restore(using: pasteboard, recoveryStore: pasteboardRecoveryStore)

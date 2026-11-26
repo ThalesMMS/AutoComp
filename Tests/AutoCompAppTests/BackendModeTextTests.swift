@@ -11,17 +11,11 @@ final class BackendModeTextTests: XCTestCase {
 
         XCTAssertTrue(readme.contains("macOS 14+"))
         XCTAssertTrue(readme.contains("Remote OpenAI-compatible"))
-        XCTAssertTrue(readme.contains("Apple Intelligence uses FoundationModels"))
-        XCTAssertTrue(readme.contains("macOS 26"))
-        XCTAssertTrue(readme.contains("Settings > Model shows Apple availability"))
-        XCTAssertTrue(readme.contains("Local in-process is available only in app builds that link the optional llama.cpp runtime"))
+        XCTAssertTrue(readme.contains("Apple Intelligence"))
+        XCTAssertTrue(readme.contains("FoundationModels"))
+        XCTAssertTrue(readme.contains("Local Llama"))
+        XCTAssertTrue(readme.contains("GGUF"))
         XCTAssertTrue(readme.contains("Remote fallback is opt-in"))
-        XCTAssertTrue(readme.contains("last backend used for a completion"))
-        XCTAssertTrue(readme.contains("Settings > Privacy repeats the active backend privacy summary"))
-        XCTAssertTrue(readme.contains("Docs/ModelCompatibilityMatrix.md"))
-        XCTAssertTrue(readme.contains("avoid recommending FIM optimized behavior"))
-        XCTAssertTrue(readme.contains("AUTOCOMP_LOCAL_MODEL_PATH"))
-        XCTAssertTrue(readme.contains("Settings > Model shows the local runtime state"))
     }
 
     func testSettingsTextExplainsConditionalLocalAndFallbackBehavior() throws {

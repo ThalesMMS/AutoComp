@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Generate one Sparkle appcast item for an AutoComp DMG."""
-
 from __future__ import annotations
 
 import argparse

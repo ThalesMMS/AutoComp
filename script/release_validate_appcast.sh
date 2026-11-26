@@ -1,16 +1,9 @@
 #!/bin/bash
-# Validate a Sparkle appcast (RSS) for structural correctness and common update issues.
-# - Checks for required <item> fields (enclosure + sparkle version metadata)
-# - Optionally checks URL reachability for enclosures and release notes
-# - Optionally compares against a current installed version to detect downgrades
-#
-# This is a validator only; it does not modify files.
 
 set -euo pipefail
 
 SCRIPT_NAME="$(basename "$0")"
 
-# -------- Output helpers --------
 IS_GHA=0
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
   IS_GHA=1
@@ -84,7 +77,6 @@ EXAMPLES:
 EOF
 }
 
-# -------- Args --------
 APPCAST=""
 CURRENT_SHORT_VERSION=""
 CURRENT_BUNDLE_VERSION=""
@@ -124,7 +116,6 @@ if [[ -z "$APPCAST" ]]; then
   exit 2
 fi
 
-# -------- prereqs --------
 require_command /usr/bin/python3
 require_command grep
 require_command sed
@@ -145,7 +136,6 @@ if [[ "$CHECK_URLS" -eq 1 && "$HAVE_CURL" -ne 1 ]]; then
   exit 2
 fi
 
-# -------- fetch/read appcast --------
 TMPDIR="${TMPDIR:-/tmp}"
 WORK_DIR="$(mktemp -d "${TMPDIR%/}/autocomp_appcast_validate.XXXXXX")"
 cleanup() {
@@ -174,26 +164,20 @@ fetch_appcast() {
 
 fetch_appcast "$APPCAST"
 
-# Basic sanity: file is non-empty and looks like XML
 if [[ ! -s "$APPCAST_FILE" ]]; then
   echo "Appcast content is empty" >&2
   exit 3
 fi
 
-# -------- xml parse helpers (best effort) --------
 xml_nodes() {
-  # $1 xpath
   local xpath="$1"
   if [[ "$HAVE_XMLLINT" -eq 1 ]]; then
     xmllint --nocdata --xpath "$xpath" "$APPCAST_FILE" 2>/dev/null || true
   else
-    # fallback: no-op (caller should handle empty)
     true
   fi
 }
 
-# Extract <item> blocks using a conservative approach when xmllint is missing.
-# This is not a full XML parser but is sufficient for well-formed Sparkle appcasts.
 extract_items_fallback() {
   awk '
     BEGIN { initem=0; buf="" }
@@ -212,13 +196,10 @@ extract_items_fallback() {
   ' "$APPCAST_FILE"
 }
 
-# Version compare via Python to properly handle dotted versions.
-# Returns 0 if $1 >= $2, 1 otherwise.
 py_version_gte_safe() {
   local a="$1"
   local b="$2"
 
-  # Prefer packaging when available; fall back to distutils-style loose versions.
   /usr/bin/python3 - "$a" "$b" <<'PY'
 import sys
 
@@ -247,7 +228,6 @@ url_check() {
     return 0
   fi
 
-  # HEAD first; if not allowed, fall back to GET range.
   if curl -fsSI --max-time 15 "$url" >/dev/null 2>&1; then
     pass "${label}: reachable"
     return 0
@@ -277,8 +257,6 @@ record_fail() {
   VALIDATION_FAILURES=$((VALIDATION_FAILURES+1))
 }
 
-# -------- Validation --------
-
 group_start "Appcast root structure"
 if [[ "$HAVE_XMLLINT" -eq 1 ]]; then
   if xmllint --noout "$APPCAST_FILE" >/dev/null 2>&1; then
@@ -299,7 +277,6 @@ fi
 
 group_end
 
-# Count items
 ITEM_COUNT=0
 if [[ "$HAVE_XMLLINT" -eq 1 ]]; then
   ITEM_COUNT="$(xml_nodes 'count(/rss/channel/item)')"
@@ -317,30 +294,24 @@ if [[ "$ITEM_COUNT" -gt 0 ]]; then
   pass "Found ${ITEM_COUNT} item(s)"
 fi
 
-# Validate up to MAX_ITEMS
 TO_CHECK="$ITEM_COUNT"
 if [[ "$TO_CHECK" -gt "$MAX_ITEMS" ]]; then
   TO_CHECK="$MAX_ITEMS"
   record_warn "More than ${MAX_ITEMS} items; validating first ${MAX_ITEMS}"
 fi
 
-# Collect items as standalone XML snippets for parsing.
 ITEM_FILES=()
 if [[ "$TO_CHECK" -gt 0 ]]; then
   if [[ "$HAVE_XMLLINT" -eq 1 ]]; then
     i=1
     while [[ "$i" -le "$TO_CHECK" ]]; do
       out_file="${WORK_DIR}/item_${i}.xml"
-      # Wrap item in a minimal root with namespaces to make xpath work.
       {
         echo '<root xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">'
         xml_nodes "/rss/channel/item[${i}]"
         echo '</root>'
       } >"$out_file"
 
-      # xmllint --xpath can drop xmlns declarations on extracted fragments.
-      # Ensure the Sparkle namespace is present on the <enclosure> element(s)
-      # so that @sparkle:* attribute extraction works reliably.
       if grep -q '<enclosure' "$out_file"; then
         sed -i '' -E 's/<enclosure /<enclosure xmlns:sparkle="http:\/\/www.andymatuschak.org\/xml-namespaces\/sparkle" /' "$out_file" || true
       fi
@@ -385,14 +356,12 @@ if [[ "$TO_CHECK" -gt 0 ]]; then
   fi
 fi
 
-# Validate each item
 idx=0
 if [[ "${#ITEM_FILES[@]}" -gt 0 ]]; then
 for item_file in "${ITEM_FILES[@]}"; do
   idx=$((idx+1))
   group_start "Item #${idx}"
 
-  # Use xmllint if present; otherwise rough grep/sed extraction.
   item_title=""
   enclosure_url=""
   enclosure_len=""
@@ -408,14 +377,11 @@ for item_file in "${ITEM_FILES[@]}"; do
     enclosure_len="$(xmllint --xpath 'string(/root/item/enclosure/@length)' "$item_file" 2>/dev/null || true)"
     enclosure_type="$(xmllint --xpath 'string(/root/item/enclosure/@type)' "$item_file" 2>/dev/null || true)"
 
-    # Namespace quirks: when fragments are extracted, the "sparkle" prefix may not be bound.
-    # Prefer local-name() based selection for robustness.
     sparkle_short="$(xmllint --xpath 'string(/root/item/enclosure/@*[local-name()="shortVersionString"])' "$item_file" 2>/dev/null || true)"
     sparkle_version="$(xmllint --xpath 'string(/root/item/enclosure/@*[local-name()="version"])' "$item_file" 2>/dev/null || true)"
     signature="$(xmllint --xpath 'string(/root/item/enclosure/@*[local-name()="edSignature" or local-name()="dsaSignature"])' "$item_file" 2>/dev/null || true)"
     relnotes="$(xmllint --xpath 'string(/root/item/*[local-name()="releaseNotesLink"])' "$item_file" 2>/dev/null || true)"
   else
-    # crude fallback
     item_title="$(grep -E '<title>' "$item_file" | head -n1 | sed -E 's/.*<title>([^<]+)<\/title>.*/\1/' || true)"
     enclosure_url="$(grep -E '<enclosure ' "$item_file" | head -n1 | sed -E 's/.*url="([^"]+)".*/\1/' || true)"
     enclosure_len="$(grep -E '<enclosure ' "$item_file" | head -n1 | sed -E 's/.*length="([^"]+)".*/\1/' || true)"
@@ -450,12 +416,6 @@ for item_file in "${ITEM_FILES[@]}"; do
     pass "enclosure type present"
   fi
 
-  # Sparkle supports providing version metadata either:
-  # - as attributes on <enclosure> (e.g. sparkle:version, sparkle:shortVersionString), or
-  # - as child elements inside <item> (e.g. <sparkle:version>123</sparkle:version>).
-  # Accept both forms.
-
-  # If enclosure attributes are missing, try item-level elements.
   if [[ -z "$sparkle_short" ]]; then
     sparkle_short="$(grep -Eo '<sparkle:shortVersionString>[^<]+' "$item_file" | head -n1 | sed -E 's#<sparkle:shortVersionString>##' || true)"
   fi
@@ -495,7 +455,6 @@ for item_file in "${ITEM_FILES[@]}"; do
     fi
   fi
 
-  # Version ordering check vs current
   if [[ -n "$CURRENT_BUNDLE_VERSION" && -n "$sparkle_version" ]]; then
     if [[ "$sparkle_version" =~ ^[0-9]+$ && "$CURRENT_BUNDLE_VERSION" =~ ^[0-9]+$ ]]; then
       if (( sparkle_version < CURRENT_BUNDLE_VERSION )); then
@@ -522,7 +481,6 @@ for item_file in "${ITEM_FILES[@]}"; do
 done
 fi
 
-# Final status
 if [[ "$STRICT_WARNINGS" -gt 0 ]]; then
   VALIDATION_FAILURES=$((VALIDATION_FAILURES+STRICT_WARNINGS))
 fi

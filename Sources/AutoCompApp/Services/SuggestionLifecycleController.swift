@@ -3,7 +3,6 @@ import Foundation
 
 @MainActor
 final class SuggestionLifecycleController {
-    // The fixed 0.28s polling timer was removed in favor of event-driven refresh triggers.
 
     private(set) var isRunning: Bool = false
 
@@ -12,14 +11,10 @@ final class SuggestionLifecycleController {
 
     private let notificationCenter: NotificationCenter
 
-    /// Called when we detect a likely focus change.
     var onFocusChanged: (@MainActor () -> Void)?
 
-    /// Called when we detect the active/frontmost app has changed.
     var onActiveAppChanged: (@MainActor () -> Void)?
 
-    /// Adaptive fallback scheduling: the engine can request a short-lived fallback refresh burst
-    /// after focus/app changes to handle apps that don't emit useful AX notifications.
     var onFallbackTick: (@MainActor () -> Void)?
 
     private var fallbackTask: Task<Void, Never>?
@@ -33,7 +28,6 @@ final class SuggestionLifecycleController {
         stop(clearCallbacks: false)
         isRunning = true
 
-        // Active app changes are a strong signal that our AX focus context needs to be re-resolved.
         didActivateApplicationObserver = notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,
@@ -44,12 +38,10 @@ final class SuggestionLifecycleController {
                     return
                 }
                 self.onActiveAppChanged?()
-                // Activation almost always implies focus changes too.
                 self.onFocusChanged?()
             }
         }
 
-        // When the app deactivates, focus will likely change shortly after.
         didDeactivateApplicationObserver = notificationCenter.addObserver(
             forName: NSWorkspace.didDeactivateApplicationNotification,
             object: nil,
@@ -64,10 +56,6 @@ final class SuggestionLifecycleController {
         }
     }
 
-    /// Start (or restart) a short-lived fallback refresh burst.
-    ///
-    /// This is intentionally not a constant-frequency timer for the full session.
-    /// It runs a small number of ticks with exponential-ish backoff.
     func beginAdaptiveFallbackBurst() {
         guard isRunning else {
             return
@@ -82,20 +70,19 @@ final class SuggestionLifecycleController {
                 return
             }
 
-            // A few quick retries, then back off.
             let delaysNs: [UInt64] = [
-                120_000_000, // 120ms
-                250_000_000, // 250ms
-                500_000_000, // 500ms
-                500_000_000, // 500ms
-                500_000_000, // 500ms
-                1_000_000_000, // 1s
-                2_000_000_000, // 2s
-                2_000_000_000, // 2s
-                2_000_000_000, // 2s
-                500_000_000, // 500ms
-                2_000_000_000, // 2s
-                2_000_000_000 // 2s
+                120_000_000,
+                250_000_000,
+                500_000_000,
+                500_000_000,
+                500_000_000,
+                1_000_000_000,
+                2_000_000_000,
+                2_000_000_000,
+                2_000_000_000,
+                500_000_000,
+                2_000_000_000,
+                2_000_000_000
             ]
 
             for delay in delaysNs {

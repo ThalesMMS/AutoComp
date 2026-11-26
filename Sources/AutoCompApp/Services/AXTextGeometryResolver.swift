@@ -83,6 +83,23 @@ struct AXTextGeometryResolver {
             focusedElementRect: geometry.focusedElementRect
         )
 
+        if GoogleDocsContext.matches(bundleID: snapshot.bundleID, domain: snapshot.domain, appGate: .chrome),
+           snapshot.isGoogleDocsElement,
+           let fix = DocsEditorCursorLocator.locate(
+               editingElement: focusedElement,
+               expectedSelection: snapshot.axReportedSelectedRange ?? snapshot.selectedRange
+           ) {
+            geometry.focusedElementRect = fix.editorFrame
+            geometry.caretRect = fix.cursorFrame
+            geometry.previousGlyphRect = nil
+            geometry.nextGlyphRect = nil
+            geometry.lineReferenceRect = fix.cursorFrame
+            geometry.caretGeometryQuality = .directCaret
+            geometry.caretGeometryProvenance = .webAccessibilityBridge
+            geometry.observedCharacterWidth = nil
+            return geometry
+        }
+
         if AXTextMarkerGeometryFallback.isEligibleBrowser(bundleID: snapshot.bundleID),
            let textMarkerCaretRect = textMarkerFallback.resolve(
             snapshot: snapshot,

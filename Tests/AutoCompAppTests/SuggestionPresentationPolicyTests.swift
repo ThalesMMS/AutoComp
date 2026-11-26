@@ -75,6 +75,66 @@ final class SuggestionPresentationPolicyTests: XCTestCase {
         XCTAssertEqual(decision.reason, .knownJitterHost)
     }
 
+    func testPaintedDocsCursorResolvesInlineEvenFarFromEditorCenter() {
+        let decision = policy.decision(
+            for: suggestion(),
+            context: context(
+                appBundleID: "com.google.Chrome",
+                domain: "docs.google.com",
+                textAfterCursor: "\nnext paragraph",
+                caretRect: CGRect(x: 1_160, y: 90, width: 2, height: 22),
+                focusedElementRect: CGRect(x: 0, y: 80, width: 1_400, height: 1_400),
+                caretGeometryQuality: .directCaret,
+                caretGeometryProvenance: .webAccessibilityBridge
+            ),
+            requestedDisplayMode: .inline,
+            safeOverlayModeEnabled: false,
+            capabilities: capabilities(canUseVisualInline: true, canUseCaretPopup: true)
+        )
+
+        XCTAssertEqual(decision.mode, .inlineGhostText)
+        XCTAssertEqual(decision.tier, .visualInlineOverlay)
+        XCTAssertEqual(decision.reason, .trustedCaret)
+    }
+
+    func testPaintedDocsCursorWithLaterParagraphOnlyResolvesInline() {
+        let decision = policy.decision(
+            for: suggestion(),
+            context: context(
+                appBundleID: "com.google.Chrome",
+                domain: "docs.google.com",
+                textAfterCursor: " \nA impressão diagnóstica segue abaixo.",
+                caretGeometryQuality: .directCaret,
+                caretGeometryProvenance: .webAccessibilityBridge
+            ),
+            requestedDisplayMode: .inline,
+            safeOverlayModeEnabled: false,
+            capabilities: capabilities(canUseVisualInline: true, canUseCaretPopup: true)
+        )
+
+        XCTAssertEqual(decision.mode, .inlineGhostText)
+        XCTAssertEqual(decision.reason, .trustedCaret)
+    }
+
+    func testPaintedDocsCursorWithSameLineSuffixResolvesCapsule() {
+        let decision = policy.decision(
+            for: suggestion(),
+            context: context(
+                appBundleID: "com.google.Chrome",
+                domain: "docs.google.com",
+                textAfterCursor: "existing text",
+                caretGeometryQuality: .directCaret,
+                caretGeometryProvenance: .webAccessibilityBridge
+            ),
+            requestedDisplayMode: .inline,
+            safeOverlayModeEnabled: false,
+            capabilities: capabilities(canUseVisualInline: true, canUseCaretPopup: true)
+        )
+
+        XCTAssertEqual(decision.mode, .capsuleBelowCaret)
+        XCTAssertEqual(decision.reason, .visibleSuffix)
+    }
+
     func testNonDocsKnownJitterHostCanResolveCapsule() {
         let decision = policy.decision(
             for: suggestion(),
@@ -199,7 +259,9 @@ final class SuggestionPresentationPolicyTests: XCTestCase {
         domain: String? = nil,
         textAfterCursor: String? = nil,
         caretRect: CGRect? = CGRect(x: 100, y: 100, width: 2, height: 20),
-        caretGeometryQuality: CaretGeometryQuality
+        focusedElementRect: CGRect = CGRect(x: 60, y: 90, width: 500, height: 40),
+        caretGeometryQuality: CaretGeometryQuality,
+        caretGeometryProvenance: CaretGeometryProvenance? = nil
     ) -> TextContext {
         TextContext(
             app: AppIdentity(bundleID: appBundleID, displayName: "TextEdit", processID: 1),
@@ -209,8 +271,9 @@ final class SuggestionPresentationPolicyTests: XCTestCase {
             textAfterCursor: textAfterCursor,
             selectedRange: NSRange(location: 5, length: 0),
             caretRect: caretRect,
-            focusedElementRect: CGRect(x: 60, y: 90, width: 500, height: 40),
-            caretGeometryQuality: caretGeometryQuality
+            focusedElementRect: focusedElementRect,
+            caretGeometryQuality: caretGeometryQuality,
+            caretGeometryProvenance: caretGeometryProvenance
         )
     }
 

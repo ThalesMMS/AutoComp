@@ -278,7 +278,6 @@ configure_llama_runtime_request() {
 
 collect_llama_linker_flags() {
   if [[ -n "${AUTOCOMP_LLAMA_LIBS:-}" ]]; then
-    # shellcheck disable=SC2206
     local manual_libs=($AUTOCOMP_LLAMA_LIBS)
     if [[ "${#manual_libs[@]}" -gt 0 ]]; then
       printf '%s\n' "${manual_libs[@]}"
@@ -294,7 +293,6 @@ collect_llama_linker_flags() {
 
   local package
   for package in "${packages[@]}"; do
-    # shellcheck disable=SC2207
     local package_libs=($(pkg-config --libs "$package"))
     if [[ "${#package_libs[@]}" -gt 0 ]]; then
       printf '%s\n' "${package_libs[@]}"

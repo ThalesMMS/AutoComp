@@ -1,32 +1,21 @@
 import Foundation
 
-/// Domain and web-app rule definitions used to gate autocomplete behavior.
-///
-/// These models are deliberately **host-based**: matching should be performed on a normalized host
-/// (and optionally a coarse app-specific host pattern), never on full URLs, paths, or user content.
 public enum DomainWebAppRuleAction: String, Codable, Sendable {
-    /// Autocomplete can activate normally.
     case allow
 
-    /// Autocomplete should never activate.
     case deny
 
-    /// Autocomplete can run only when explicitly invoked (no automatic activation).
     case manualOnly
 
-    /// Autocomplete can activate only when the app can obtain the required visual context signals.
     case visualContextRequired
 }
 
-/// A single persisted rule entry.
 public struct DomainWebAppRule: Codable, Sendable, Identifiable, Equatable {
     public var id: UUID
     public var isEnabled: Bool
 
-    /// A pattern string used for matching (host only; may be exact or wildcard).
     public var pattern: DomainPattern
 
-    /// Optional source preset identifier (if created from a preset install flow).
     public var presetId: String?
 
     public var action: DomainWebAppRuleAction
@@ -53,7 +42,6 @@ public struct DomainWebAppRule: Codable, Sendable, Identifiable, Equatable {
     }
 }
 
-/// A container for persisted rule sets with explicit schema versioning.
 public struct DomainWebAppRuleset: Codable, Sendable, Equatable {
     public static let currentSchemaVersion: Int = 1
 
@@ -66,7 +54,6 @@ public struct DomainWebAppRuleset: Codable, Sendable, Equatable {
     }
 }
 
-/// Convenience wrapper used by app settings.
 public struct DomainWebAppRules: Codable, Sendable, Equatable {
     public var ruleset: DomainWebAppRuleset
 
@@ -76,8 +63,6 @@ public struct DomainWebAppRules: Codable, Sendable, Equatable {
 }
 
 public extension DomainWebAppRuleset {
-    /// Built-in autocomplete gates that preserve the production behavior that predated
-    /// the persisted domain/web-app rule builder.
     static let autocompleteProductionDefaults = DomainWebAppRuleset(rules: [
         DomainWebAppRule(
             id: UUID(uuidString: "21000000-0000-0000-0000-000000000001")!,
@@ -103,7 +88,7 @@ public extension DomainWebAppRuleset {
         DomainWebAppRule(
             id: UUID(uuidString: "21000000-0000-0000-0000-000000000006")!,
             pattern: .exactHost("docs.google.com"),
-            action: .visualContextRequired,
+            action: .allow,
             createdAt: Date(timeIntervalSince1970: 0),
             updatedAt: Date(timeIntervalSince1970: 0)
         ),

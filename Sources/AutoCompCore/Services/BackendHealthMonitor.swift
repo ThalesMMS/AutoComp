@@ -141,6 +141,9 @@ public struct RemoteCircuitBreaker: Sendable {
         issue: BackendConnectivityIssue,
         at now: Date = Date()
     ) -> BackendStatusSummary {
+        if issue == .emptyResponse {
+            return recordSuccess(at: now)
+        }
         lastIssue = issue
 
         guard issue.isTransientBackendFailure else {

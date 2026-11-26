@@ -1,9 +1,5 @@
 import Foundation
 
-/// Pipeline step responsible for calling the completion provider.
-///
-/// This step is intentionally small: it takes a fully-prepared `ProviderInvocation.Request`,
-/// performs the async provider call, and returns either a published payload or a discard.
 public struct ProviderInvocationStep: SuggestionPipeline.Step {
     public typealias Payload = Suggestion
 

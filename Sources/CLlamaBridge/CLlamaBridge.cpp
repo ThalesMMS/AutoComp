@@ -1285,8 +1285,6 @@ char *autocomp_llama_model_generate_stream(
             break;
         }
 
-        // llama_sampler_sample already accepts the sampled token per llama.h.
-        // Calling llama_sampler_accept here would double-advance stateful samplers.
         generated_tokens[generated_count] = token;
         generated_count += 1;
 

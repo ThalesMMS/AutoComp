@@ -1,10 +1,5 @@
 import Foundation
 
-/// A pipeline step that records diagnostic events into `SuggestionPipeline.RequestContext`.
-///
-/// This step is intentionally lightweight: other steps may also record events directly
-/// into `context.diagnostics`, but centralizing common helpers here helps keep event
-/// naming consistent.
 public struct SuggestionDiagnosticsStep<Payload: Sendable & Equatable>: SuggestionPipeline.Step {
 
     private let now: @Sendable () -> Date

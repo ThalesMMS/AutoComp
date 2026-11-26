@@ -222,7 +222,13 @@ final class VisualInlineOverlayPresenter: VisualInlineSuggestionPresenting {
 
     func canPresent(_ suggestion: Suggestion, for context: TextContext) -> Bool {
         let style = style(for: context)
-        return layout(for: suggestion, context: context, style: style) != nil
+        let resolution = layoutResolution(for: suggestion, context: context, style: style)
+        if resolution.layout == nil {
+            SuggestionPipelineLog.log("visual-inline-rejected", fields: [
+                "reason=\(resolution.rejectionReason ?? "unknown")"
+            ])
+        }
+        return resolution.layout != nil
     }
 
     func show(_ suggestion: Suggestion, for context: TextContext) {
@@ -291,8 +297,6 @@ final class VisualInlineOverlayPresenter: VisualInlineSuggestionPresenting {
         context: TextContext,
         style: ResolvedOverlayTextStyle
     ) -> InlinePreviewResolution {
-        // Guardrail: only attempt inline overlay placement when caret geometry is trusted.
-        // Otherwise force a safe popup (SimpleCaretPopup) or suppress entirely.
         let usesFocusedElementFallback = context.caretRect == nil
             && context.previousGlyphRect == nil
             && context.nextGlyphRect == nil
@@ -362,7 +366,7 @@ final class VisualInlineOverlayPresenter: VisualInlineSuggestionPresenting {
         screenContext: OverlayPresenterGeometry.ScreenContext?
     ) -> (caretRect: CGRect?, focusedElementRect: CGRect?, screenBounds: CGRect?) {
         guard let screenContext else {
-            return (context.caretRect, context.focusedElementRect, nil)
+            return (context.caretRect, context.hasPaintedDocsCursor ? nil : context.focusedElementRect, nil)
         }
 
         let coordinateSpace = context.caretGeometryCoordinateSpace ?? .accessibilityGlobal
@@ -380,7 +384,9 @@ final class VisualInlineOverlayPresenter: VisualInlineSuggestionPresenting {
             }
         }
         let caretRect = context.caretRect.flatMap(convert)
-        let focusedElementRect = context.focusedElementRect.flatMap(convert)
+        let focusedElementRect = context.hasPaintedDocsCursor
+            ? nil
+            : context.focusedElementRect.flatMap(convert)
         let trustScreenBounds: CGRect?
         if let caretRect {
             trustScreenBounds = screenBounds(containing: caretRect, screenContext: screenContext)

@@ -42,14 +42,10 @@ final class LlamaRuntimeBuildContractTests: XCTestCase {
         XCTAssertFalse(settingsSource.contains("canImport(AutoCompLlamaRuntime)"))
     }
 
-    func testReadmeAndLocalRuntimeDocDescribeSameOptInContract() throws {
+    func testReadmeDescribesLocalRuntimeOptIn() throws {
         let root = try packageRoot()
         let readme = try String(
             contentsOf: root.appendingPathComponent("README.md"),
-            encoding: .utf8
-        )
-        let localRuntimeDoc = try String(
-            contentsOf: root.appendingPathComponent("Docs/LocalLlamaInProcessLinking.md"),
             encoding: .utf8
         )
 
@@ -60,7 +56,6 @@ final class LlamaRuntimeBuildContractTests: XCTestCase {
             "./script/check_llama_pkg_config.sh"
         ] {
             XCTAssertTrue(readme.contains(requiredText), "README missing \(requiredText)")
-            XCTAssertTrue(localRuntimeDoc.contains(requiredText), "Local runtime doc missing \(requiredText)")
         }
     }
 
@@ -84,17 +79,11 @@ final class LlamaRuntimeBuildContractTests: XCTestCase {
             contentsOf: root.appendingPathComponent("Sources/AutoCompLlamaLoadHarness/AutoCompLlamaLoadHarness.swift"),
             encoding: .utf8
         )
-        let localRuntimeDoc = try String(
-            contentsOf: root.appendingPathComponent("Docs/LocalLlamaInProcessLinking.md"),
-            encoding: .utf8
-        )
 
         XCTAssertTrue(harness.contains("--max-ram-bytes"))
         XCTAssertTrue(harness.contains("maxRAMBytes: options.maxRAMBytes"))
         XCTAssertTrue(harness.contains("CompletionBackendDefaults.localMaxRAMBytes"))
         XCTAssertFalse(harness.contains("6_442_450_944"))
-        XCTAssertTrue(localRuntimeDoc.contains("--max-ram-bytes BYTES"))
-        XCTAssertTrue(localRuntimeDoc.contains("LocalLlamaError.allocationFailed"))
     }
 
     func testLlamaBridgeAppliesStopSequencesDuringGenerationLoop() throws {
@@ -136,7 +125,8 @@ final class LlamaRuntimeBuildContractTests: XCTestCase {
         )
         let generationLoop = String(bridge[loopStart.lowerBound..<loopEnd.lowerBound])
 
-        XCTAssertTrue(bridge.contains("llama_sampler_sample already accepts the sampled token"))
+        XCTAssertTrue(bridge.contains("*token = llama_sampler_sample(sampler, ctx, -1);"))
+        XCTAssertTrue(generationLoop.contains("autocomp_llama_sample(sampler, ctx, &token, error)"))
         XCTAssertFalse(generationLoop.contains("llama_sampler_accept(sampler, token);"))
         XCTAssertTrue(bridge.contains("autocomp_llama_append_token_text"))
         XCTAssertFalse(generationLoop.contains("autocomp_llama_detokenize_to_string(vocab, generated_tokens, generated_count, error)"))

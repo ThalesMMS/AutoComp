@@ -1,8 +1,5 @@
 import Foundation
 
-/// Deterministic validation for keyboard shortcut bindings.
-///
-/// This is intentionally kept in AutoCompCore so it can be tested without AppKit/event taps.
 public enum KeyboardShortcutBindingValidation {
     public typealias CommandID = String
 
@@ -41,12 +38,6 @@ public enum KeyboardShortcutBindingValidation {
         }
     }
 
-    /// Validates a full command->binding map and returns issues.
-    ///
-    /// - Parameters:
-    ///   - bindings: A full set of bindings keyed by command identifier.
-    ///   - commandSortKey: Used for deterministic issue ordering.
-    ///   - reservedPredicate: Custom predicate for what counts as reserved/unsafe.
     public static func validate(
         _ bindings: [CommandID: Binding],
         commandSortKey: (CommandID) -> String = { $0 },
@@ -54,14 +45,12 @@ public enum KeyboardShortcutBindingValidation {
     ) -> [Issue] {
         var issues: [Issue] = []
 
-        // Reserved
         for (command, binding) in bindings {
             if reservedPredicate(binding) {
                 issues.append(.reservedBinding(command: command, binding: binding))
             }
         }
 
-        // Duplicates (pairwise by binding)
         var ownersByBinding: [Binding: [CommandID]] = [:]
         for (command, binding) in bindings {
             ownersByBinding[binding, default: []].append(command)
@@ -79,7 +68,6 @@ public enum KeyboardShortcutBindingValidation {
             }
         }
 
-        // Deterministic ordering: command, issue type, then binding.
         issues.sort { lhs, rhs in
             let lhsCommand = commandSortKey(lhs.command)
             let rhsCommand = commandSortKey(rhs.command)
@@ -117,18 +105,13 @@ public enum KeyboardShortcutBindingValidation {
         return issues
     }
 
-    /// Default reserved/unsafe shortcuts.
-    ///
-    /// This is intentionally conservative for now. Expand as rules are finalized.
     public static func isReserved(_ binding: Binding) -> Bool {
-        // Command-Q (Quit)
         if binding.trigger == .keyDown,
            binding.modifiers == .command,
            binding.keyCode == KeyboardShortcutKeycapFormatter.KnownKeyCodesForValidation.q {
             return true
         }
 
-        // Command-W (Close window)
         if binding.trigger == .keyDown,
            binding.modifiers == .command,
            binding.keyCode == KeyboardShortcutKeycapFormatter.KnownKeyCodesForValidation.w {
@@ -148,7 +131,6 @@ public enum KeyboardShortcutBindingValidation {
     }
 }
 
-// Keep key codes local to Core (no AppKit dependency).
 extension KeyboardShortcutKeycapFormatter {
     enum KnownKeyCodesForValidation {
         static let q: UInt16 = 12

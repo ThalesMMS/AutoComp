@@ -1,18 +1,12 @@
 import Foundation
 
-/// Built-in catalog of web-app presets that can expand into one or more domain rules.
-///
-/// Presets are intended for UI-driven "one click" installation. The actual rule matching is still
-/// host-based and uses the expanded `DomainPattern`s.
 public struct DomainWebAppRulePreset: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var title: String
     public var description: String
 
-    /// The host patterns created for this preset.
     public var patterns: [DomainPattern]
 
-    /// The default action to apply when the preset is installed.
     public var defaultAction: DomainWebAppRuleAction
 
     public init(
@@ -47,7 +41,6 @@ public struct DomainWebAppRulePreset: Codable, Sendable, Equatable, Identifiable
 }
 
 public enum DomainWebAppRulePresetCatalog {
-    // Stable identifiers for persistence.
     public enum PresetId {
         public static let googleDocs = "google-docs"
         public static let googleSheets = "google-sheets"
@@ -60,12 +53,12 @@ public enum DomainWebAppRulePresetCatalog {
         DomainWebAppRulePreset(
             id: PresetId.googleDocs,
             title: "Google Docs",
-            description: "Require visual context before automatic autocomplete in Google Docs.",
+            description: "Allow automatic autocomplete in Google Docs. AutoComp asks Chrome and Google Docs to expose the document through Accessibility.",
             patterns: [
                 .exactHost("docs.google.com"),
                 .wildcardSubdomains("docs.google.com")
             ],
-            defaultAction: .visualContextRequired
+            defaultAction: .allow
         ),
         DomainWebAppRulePreset(
             id: PresetId.googleSheets,
@@ -144,7 +137,6 @@ public enum DomainWebAppRulePresetCatalog {
 }
 
 public extension DomainWebAppRuleset {
-    /// Convenience for installing a preset into a ruleset.
     mutating func installPreset(
         id: String,
         actionOverride: DomainWebAppRuleAction? = nil,

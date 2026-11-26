@@ -31,15 +31,12 @@ final class SuggestionFocusChangeGuardrailTests: XCTestCase {
         engine.start()
         defer { engine.stop() }
 
-        // Trigger suggestion generation.
         engine.recordCapturedInputEvent(.text(keyCode: UInt16(CapturedInputEventAdapter.spaceKeyCode), isSuggestionTrigger: true))
         try await Task.sleep(nanoseconds: 800_000_000)
 
         XCTAssertEqual(engine.currentSuggestion?.visibleText, "continue this")
         XCTAssertEqual(presenter.lastSuggestion?.visibleText, "continue this")
 
-        // Simulate a focus change. SuggestionEngine listens to workspace activation/deactivation
-        // and treats them as likely focus changes.
         let nextContext = TextContext(
             app: app,
             focusedElementID: "field-b",
@@ -52,7 +49,6 @@ final class SuggestionFocusChangeGuardrailTests: XCTestCase {
         XCTAssertNil(engine.currentSuggestion)
         XCTAssertNil(presenter.lastSuggestion)
 
-        // After hide, there must be no acceptance path.
         let inserter = NoOpTextInserter()
         let outcome = await engine.acceptAll(using: inserter)
         XCTAssertNotEqual(outcome, .accepted)
@@ -119,12 +115,10 @@ private final class NoOpTextInserter: TextInserter {
     func insert(_ text: String) throws {}
 
     func acceptNextWord(from suggestion: inout Suggestion) async throws -> String? {
-        // Do not mutate.
         return nil
     }
 
     func acceptAll(from suggestion: inout Suggestion) async throws -> String? {
-        // Do not mutate.
         return nil
     }
 }

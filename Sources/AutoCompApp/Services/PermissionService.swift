@@ -278,8 +278,6 @@ enum InputMonitoringPermissionPolicy {
         cgPreflightListenEventAccess: Bool,
         ioHIDListenEventAccessGranted: Bool
     ) -> Bool {
-        // KeyboardShortcutService starts only when CGPreflightListenEventAccess()
-        // is true, so IOHIDCheckAccess alone must not turn the UI green.
         cgPreflightListenEventAccess
     }
 }

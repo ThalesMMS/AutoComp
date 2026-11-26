@@ -1,9 +1,3 @@
-//
-//  OverlayContentViews.swift
-//  AutoComp
-//
-//  Overlay AppKit content views used by overlay presenters.
-//
 
 import AppKit
 import AutoCompCore

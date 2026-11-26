@@ -57,7 +57,6 @@ private struct SettingsSidebarToolbarSuppressor: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        // Cleanup runs from viewDidMoveToWindow once the representable enters a window.
     }
 }
 

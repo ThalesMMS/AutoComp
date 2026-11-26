@@ -66,14 +66,6 @@ public struct StableFieldIdentity: Codable, Equatable, Sendable {
         )
     }
 
-    /// Best-effort comparison for determining whether two focus snapshots refer to the
-    /// same logical input field.
-    ///
-    /// This is intentionally tolerant of missing fields (e.g. some apps do not expose
-    /// reliable frames/roles). We require bundleID + pid to match, then:
-    /// - If both sides have a focusChangeSequence, it must match (most reliable signal).
-    /// - Otherwise, we compare any available optional fields; if a field is present on
-    ///   both sides it must match, but if either side lacks it we ignore it.
     public func matchesStableTarget(_ other: StableFieldIdentity) -> Bool {
         guard bundleID == other.bundleID, processID == other.processID else {
             return false
@@ -181,9 +173,7 @@ public struct TextContext: Identifiable, Codable, Equatable, Sendable {
     public let nextGlyphRect: CGRect?
     public let lineReferenceRect: CGRect?
     public let caretGeometryQuality: CaretGeometryQuality
-    /// Optional for backwards-compatible decoding of snapshots written before provenance existed.
     public let caretGeometryProvenance: CaretGeometryProvenance?
-    /// Optional for backwards-compatible decoding; live AX capture always sets this explicitly.
     public let caretGeometryCoordinateSpace: CaretGeometryCoordinateSpace?
     public let observedCharacterWidth: CGFloat?
     public let languageHint: String?

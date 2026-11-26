@@ -72,15 +72,13 @@ tsv_escape() {
 
 append_result() {
   local id="$1"
-  local issue="$2"
-  local requirement="$3"
-  local status="$4"
-  local evidence="$5"
-  local note="$6"
+  local requirement="$2"
+  local status="$3"
+  local evidence="$4"
+  local note="$5"
 
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%s\n' \
     "$(tsv_escape "$id")" \
-    "$(tsv_escape "$issue")" \
     "$(tsv_escape "$requirement")" \
     "$(tsv_escape "$status")" \
     "$(tsv_escape "$evidence")" \
@@ -100,20 +98,19 @@ run_without_llama_env() (
 
 run_check() {
   local id="$1"
-  local issue="$2"
-  local requirement="$3"
-  local label="$4"
-  shift 4
+  local requirement="$2"
+  local label="$3"
+  shift 3
 
   local log_path="$LOG_DIR/$(slug "$id").log"
   report "running $id $label"
   "$@" >"$log_path" 2>&1
   local status=$?
   if [[ "$status" -eq 0 ]]; then
-    append_result "$id" "$issue" "$requirement" "PASSED" "$log_path" "$label"
+    append_result "$id" "$requirement" "PASSED" "$log_path" "$label"
     report "passed $id"
   else
-    append_result "$id" "$issue" "$requirement" "FAILED" "$log_path" "$label failed with exit status $status"
+    append_result "$id" "$requirement" "FAILED" "$log_path" "$label failed with exit status $status"
     report "FAILED $id exit=$status log=$log_path"
     BETA_GATE_STATUS=1
   fi
@@ -122,19 +119,17 @@ run_check() {
 
 skip_check() {
   local id="$1"
-  local issue="$2"
-  local reason="$3"
+  local reason="$2"
 
-  append_result "$id" "$issue" "CONDITIONAL" "SKIPPED" "n/a" "skip_reason=$reason"
+  append_result "$id" "CONDITIONAL" "SKIPPED" "n/a" "skip_reason=$reason"
   report "skipped $id reason=$reason"
 }
 
 fail_missing_skip() {
   local id="$1"
-  local issue="$2"
-  local reason="$3"
+  local reason="$2"
 
-  append_result "$id" "$issue" "CONDITIONAL" "FAILED" "n/a" "$reason"
+  append_result "$id" "CONDITIONAL" "FAILED" "n/a" "$reason"
   report "FAILED $id $reason"
   BETA_GATE_STATUS=1
 }
@@ -148,24 +143,24 @@ llama_config_requested_or_available() {
 }
 
 run_llama_gate() {
-  local id="P0-#100-llama-build"
+  local id="P0-llama-build"
   if [[ -n "$SKIP_LLAMA_REASON" ]]; then
-    skip_check "$id" "#100" "$SKIP_LLAMA_REASON"
+    skip_check "$id" "$SKIP_LLAMA_REASON"
     return
   fi
 
   if llama_config_requested_or_available; then
-    run_check "$id" "#100" "CONDITIONAL" "Build with llama runtime" \
+    run_check "$id" "CONDITIONAL" "Build with llama runtime" \
       "$ROOT_DIR/script/build_with_llama.sh"
   else
-    fail_missing_skip "$id" "#100" "llama.cpp dependencies unavailable and --skip-llama-build was not provided"
+    fail_missing_skip "$id" "llama.cpp dependencies unavailable and --skip-llama-build was not provided"
   fi
 }
 
 run_ui_gate() {
-  local id="P0-#106-ui-smoke"
+  local id="P0-ui-smoke"
   if [[ -n "$SKIP_UI_REASON" ]]; then
-    skip_check "$id" "#106" "$SKIP_UI_REASON"
+    skip_check "$id" "$SKIP_UI_REASON"
     return
   fi
 
@@ -176,7 +171,7 @@ run_ui_gate() {
     --output-dir "$LOG_DIR/ui-optional" >"$log_path" 2>&1
   local status=$?
   if [[ "$status" -ne 0 ]]; then
-    append_result "$id" "#106,#107" "CONDITIONAL" "FAILED" "$log_path" "permission-aware optional UI smoke failed with exit status $status"
+    append_result "$id" "CONDITIONAL" "FAILED" "$log_path" "permission-aware optional UI smoke failed with exit status $status"
     report "FAILED $id exit=$status log=$log_path"
     BETA_GATE_STATUS=1
     return
@@ -193,10 +188,10 @@ run_ui_gate() {
   fi
 
   if [[ -n "$skip_reasons" ]]; then
-    append_result "$id" "#106,#107" "CONDITIONAL" "SKIPPED" "$log_path" "skip_reason=$skip_reasons report=$report_path"
+    append_result "$id" "CONDITIONAL" "SKIPPED" "$log_path" "skip_reason=$skip_reasons report=$report_path"
     report "skipped $id reason=$skip_reasons report=$report_path"
   else
-    append_result "$id" "#106,#107" "CONDITIONAL" "PASSED" "$log_path" "permission-aware optional UI smoke report=$report_path"
+    append_result "$id" "CONDITIONAL" "PASSED" "$log_path" "permission-aware optional UI smoke report=$report_path"
     report "passed $id report=$report_path"
   fi
 }
@@ -212,7 +207,6 @@ root = Path(sys.argv[1])
 inputs = [
     root / "Sources",
     root / "script",
-    root / "Docs",
     root / "README.md",
     root / "Package.swift",
 ]
@@ -244,26 +238,26 @@ PY
 )
 
 mkdir -p "$LOG_DIR"
-printf 'id\tissue\trequirement\tstatus\tevidence\tnote\n' >"$RESULTS_PATH"
+printf 'id\trequirement\tstatus\tevidence\tnote\n' >"$RESULTS_PATH"
 
 report "results=$RESULTS_PATH"
 report "logs=$LOG_DIR"
 
-run_check "P0-#99-headless-ci" "#99,#106" "REQUIRED" "Headless CI gate" \
+run_check "P0-headless-ci" "REQUIRED" "Headless CI gate" \
   "$ROOT_DIR/script/ci_headless.sh"
 run_llama_gate
 run_ui_gate
-run_check "P0-#102-privacy-redaction" "#102" "REQUIRED" "Privacy redaction sentinels" \
+run_check "P0-privacy-redaction" "REQUIRED" "Privacy redaction sentinels" \
   run_without_llama_env swift test --filter RedactionSentinelRegressionTests
-run_check "P0-#103-delete-all-privacy-data" "#103" "REQUIRED" "Delete all local privacy data" \
+run_check "P0-delete-all-privacy-data" "REQUIRED" "Delete all local privacy data" \
   run_without_llama_env swift test --filter LocalPrivacyDataResetServiceTests
-run_check "P0-#105-secure-field" "#105" "REQUIRED" "Secure-field regressions" \
+run_check "P0-secure-field" "REQUIRED" "Secure-field regressions" \
   run_without_llama_env swift test --filter SecureField
-run_check "P0-#101-startup-side-effects" "#101" "REQUIRED" "No startup side effects" \
+run_check "P0-startup-side-effects" "REQUIRED" "No startup side effects" \
   run_without_llama_env swift test --filter StartupPrivacyRegressionTests
-run_check "P0-#106-hardcoded-secrets" "#106" "REQUIRED" "No hardcoded release secrets" \
+run_check "P0-hardcoded-secrets" "REQUIRED" "No hardcoded release secrets" \
   check_no_hardcoded_release_secrets
-run_check "P0-#106-prompt-preview-opt-in" "#102,#106" "REQUIRED" "Prompt preview hidden without debug opt-in" \
+run_check "P0-prompt-preview-opt-in" "REQUIRED" "Prompt preview hidden without debug opt-in" \
   run_without_llama_env swift test --filter RedactionSentinelRegressionTests/testSensitiveDebugDisabledRedactsSentinelsAcrossNormalSurfaces
 
 if [[ "$BETA_GATE_STATUS" -eq 0 ]]; then

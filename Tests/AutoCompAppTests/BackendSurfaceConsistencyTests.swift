@@ -60,10 +60,6 @@ final class BackendSurfaceConsistencyTests: XCTestCase {
         let packageRoot = try packageRoot()
         let settingsSource = try settingsSourceContents(packageRoot: packageRoot)
         let readme = try String(contentsOf: packageRoot.appendingPathComponent("README.md"), encoding: .utf8)
-        let privacyPolicy = try String(
-            contentsOf: packageRoot.appendingPathComponent("Docs/PrivacyPolicy.md"),
-            encoding: .utf8
-        )
 
         for requiredText in [
             "Data leaves this Mac",
@@ -74,9 +70,9 @@ final class BackendSurfaceConsistencyTests: XCTestCase {
             "autocomplete text may be sent"
         ] {
             XCTAssertTrue(settingsSource.contains(requiredText), "Settings missing \(requiredText)")
-            XCTAssertTrue(readme.contains(requiredText), "README missing \(requiredText)")
-            XCTAssertTrue(privacyPolicy.contains(requiredText), "Privacy policy missing \(requiredText)")
         }
+        XCTAssertTrue(readme.contains("Remote fallback is opt-in"))
+        XCTAssertTrue(readme.contains("autocomplete text may be sent off the Mac"))
     }
 
     private func actualSnapshots() -> [BackendSurfaceSnapshot] {

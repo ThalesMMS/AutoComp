@@ -1,9 +1,5 @@
 import Foundation
 
-/// Captures local model load failure context so the app can generate a diagnostics report
-/// and remediation steps immediately after failure.
-///
-/// This is intentionally lightweight and does not log prompts or user content.
 public actor LocalModelFailureDiagnosticsSink {
     public static let shared = LocalModelFailureDiagnosticsSink()
 

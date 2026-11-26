@@ -1,10 +1,5 @@
 import Foundation
 
-/// Centralized validator for determining whether it is safe to accept a stored suggestion given the
-/// current focus/context snapshot.
-///
-/// This is privacy-safe by design: it compares stable element identities and hashed fingerprints
-/// rather than raw user text.
 public struct SuggestionGuardrailValidator: Sendable {
     public enum Decision: Sendable, Equatable {
         case allowAccept
@@ -26,10 +21,8 @@ public struct SuggestionGuardrailValidator: Sendable {
         public var maxPrefixLengthDelta: Int
         public var maxSuffixLengthDelta: Int
 
-        /// If true, an element identity mismatch triggers regeneration; otherwise it just hides.
         public var regenerateOnFocusedElementMismatch: Bool
 
-        /// If true, context drift triggers regeneration; otherwise it hides.
         public var regenerateOnContextDrift: Bool
 
         public init(
@@ -55,13 +48,6 @@ public struct SuggestionGuardrailValidator: Sendable {
         self.policy = policy
     }
 
-    /// Validate a suggestion binding against current snapshot data.
-    /// - Parameters:
-    ///   - binding: Stored suggestion binding.
-    ///   - currentStableFieldIdentity: Current focused field identity.
-    ///   - currentFocusedElementID: Current focused element identifier.
-    ///   - currentContextFingerprint: Fingerprint of current text context.
-    ///   - now: Injectable clock for tests.
     public func validateAccept(
         binding: SuggestionBinding?,
         currentStableFieldIdentity: StableFieldIdentity?,

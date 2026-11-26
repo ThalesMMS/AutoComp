@@ -1,13 +1,5 @@
 import Foundation
 
-/// Formats a keyboard shortcut into a compact, UI-friendly "keycap" string.
-///
-/// This is intended for suggestion overlay hints where space is limited.
-///
-/// Notes:
-/// - This formatter intentionally prefers symbols for modifier keys (⌘⌥⌃⇧) and common
-///   special keys (↩⎋⇥␣).
-/// - Unknown key codes fall back to a stable string (e.g., "Key 42").
 public enum KeyboardShortcutKeycapFormatter {
     public struct Binding: Equatable, Sendable {
         public enum Trigger: Equatable, Sendable {
@@ -40,7 +32,6 @@ public enum KeyboardShortcutKeycapFormatter {
     }
 
     public static func format(_ binding: Binding) -> String {
-        // Special-case "Right Shift" style bindings which are expressed as a flagsChanged + shift.
         if binding.trigger == .flagsChanged,
            binding.modifiers == .shift,
            binding.keyCode == KnownKeyCodes.rightShift {
@@ -93,7 +84,6 @@ public enum KeyboardShortcutKeycapFormatter {
     }
 
     private static func fallbackKeyLabel(for keyCode: UInt16) -> String {
-        // Minimal mapping for common US keyboard codes we rely on in defaults.
         switch keyCode {
         case 0: return "A"
         case 11: return "B"
@@ -141,7 +131,6 @@ public enum KeyboardShortcutKeycapFormatter {
         }
     }
 
-    /// Key codes are from macOS virtual key codes.
     public enum KnownKeyCodes {
         public static let tab: UInt16 = 48
         public static let returnKey: UInt16 = 36

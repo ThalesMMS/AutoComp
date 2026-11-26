@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Clean-account install verification helper.
-# This does NOT attempt to automate UI prompts; it runs command-line checks
-# to confirm signing/notarization signals and provides manual next steps.
-
 SCRIPT_NAME="$(basename "$0")"
 
 print_help() {
@@ -28,7 +24,6 @@ Exit codes:
   6  Stapler validation failed
 
 Notes:
-  - For full clean-account testing, follow Docs/CleanInstallVerification.md
   - This script never prints secret values.
 EOF
 }
@@ -108,8 +103,6 @@ if [[ -n "$DMG_PATH" ]]; then
 
   echo "Mounting DMG (read-only): $DMG_PATH"
 
-  # If mount point not specified, try to derive it from the volume name.
-  # We will parse the mount output to get the actual mount point.
   ATTACH_OUTPUT="$(hdiutil attach -nobrowse -readonly "$DMG_PATH" 2>/dev/null || true)"
   [[ -n "$ATTACH_OUTPUT" ]] || fail "Failed to mount DMG"
 

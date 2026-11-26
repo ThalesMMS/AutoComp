@@ -2,13 +2,6 @@ import AppKit
 import AutoCompCore
 import Foundation
 
-// Validation rules (see spec 009-warn-and-block-conflicting-shortcut-bindings):
-// - Each AutoComp command must have a unique KeyboardShortcutBinding; duplicates are invalid because
-//   command(matching:event:) uses first-match semantics across allCases.
-// - "Unsafe" bindings are reserved by the OS or are likely to conflict with common app behavior
-//   (e.g., Command-Q / Command-W) and should not be allowed for AutoComp commands.
-// - Empty bindings are not currently supported: every command always has some binding.
-//   (If we later allow clearing a shortcut, validation should treat nil/cleared as valid.)
 
 enum KeyboardShortcutCommand: String, CaseIterable, Codable, Identifiable, Sendable {
     case acceptNextWord
@@ -157,10 +150,6 @@ struct KeyboardShortcutModifiers: OptionSet, Codable, Equatable, Sendable {
 }
 
 struct KeyboardShortcutBinding: Codable, Equatable, Sendable {
-    /// Sentinel used by the settings recorder to represent a cleared shortcut.
-    ///
-    /// The current settings model does not support persisting a truly "unset" binding,
-    /// so the UI interprets this sentinel as "restore default for that command".
     static let clear = KeyboardShortcutBinding(
         keyCode: CapturedInputEventAdapter.deleteKeyCode,
         modifiers: [],
@@ -293,12 +282,6 @@ struct KeyboardShortcutSettings: Codable, Equatable, Sendable {
 
     static let defaults = KeyboardShortcutSettings()
 
-    /// Returns a copy of `settings` with any invalid bindings (duplicates or reserved shortcuts)
-    /// normalized to their command defaults.
-    ///
-    /// This is primarily a migration-safety mechanism: older versions could persist duplicates,
-    /// and `command(matching:event:)` uses first-match semantics which would otherwise make behavior
-    /// unpredictable.
     static func sanitizingInvalidBindings(in settings: KeyboardShortcutSettings) -> KeyboardShortcutSettings {
         let coreBindings: [KeyboardShortcutBindingValidation.CommandID: KeyboardShortcutBindingValidation.Binding] =
             Dictionary(uniqueKeysWithValues: KeyboardShortcutCommand.allCases.map { cmd in
@@ -405,10 +388,6 @@ struct KeyboardShortcutSettings: Codable, Equatable, Sendable {
         }
     }
 
-    /// Finds the command that currently owns the given binding.
-    ///
-    /// Note: If multiple commands have the same binding (which should be prevented by validation),
-    /// this returns the first match based on `KeyboardShortcutCommand.allCases`.
     func ownerCommand(for binding: KeyboardShortcutBinding) -> KeyboardShortcutCommand? {
         KeyboardShortcutCommand.allCases.first { command in
             self[command] == binding
@@ -426,9 +405,6 @@ struct KeyboardShortcutSettings: Codable, Equatable, Sendable {
         let reason: Reason
     }
 
-    /// Attempts to update the binding for a command, validating against reserved shortcuts and duplicates.
-    ///
-    /// This is intended to be used by the settings UI before persisting.
     func proposingUpdate(
         command: KeyboardShortcutCommand,
         binding: KeyboardShortcutBinding
@@ -526,8 +502,6 @@ final class KeyboardShortcutSettingsStore: @unchecked Sendable {
             return .defaults
         }
 
-        // Migration safety: older versions may have persisted duplicate/reserved bindings.
-        // We avoid "first-match shadowing" by normalizing on load.
         return KeyboardShortcutSettings.sanitizingInvalidBindings(in: settings)
     }
 

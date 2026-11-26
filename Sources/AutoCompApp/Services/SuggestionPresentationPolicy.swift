@@ -71,7 +71,8 @@ struct SuggestionPresentationPolicy: Sendable {
             return Decision(mode: .disabled, tier: .disabled, reason: .emptySuggestion)
         }
 
-        if isGoogleDocs(context) {
+        let usesPaintedDocsCursor = context.hasPaintedDocsCursor
+        if isGoogleDocs(context), !usesPaintedDocsCursor {
             return Decision(mode: .fieldMirror, tier: .mirrorWindow, reason: .knownJitterHost)
         }
 
@@ -99,13 +100,13 @@ struct SuggestionPresentationPolicy: Sendable {
             return capsuleOrMirror(reason: .visibleSuffix, capabilities: capabilities)
         }
 
-        if isKnownJitterHost(context) {
+        if !usesPaintedDocsCursor, isKnownJitterHost(context) {
             return capsuleOrMirror(reason: .knownJitterHost, capabilities: capabilities)
         }
 
         let safety = trustEvaluator.evaluate(
             caretRect: context.caretRect,
-            focusedElementRect: context.focusedElementRect,
+            focusedElementRect: usesPaintedDocsCursor ? nil : context.focusedElementRect,
             screenBounds: nil,
             quality: context.caretGeometryQuality,
             provenance: context.caretGeometryProvenance ?? .unknown
@@ -169,7 +170,8 @@ struct SuggestionPresentationPolicy: Sendable {
             return false
         }
 
-        return suffix.unicodeScalars.contains {
+        let sameLine = suffix.prefix { !$0.isNewline }
+        return sameLine.unicodeScalars.contains {
             !CharacterSet.whitespacesAndNewlines.contains($0)
         }
     }

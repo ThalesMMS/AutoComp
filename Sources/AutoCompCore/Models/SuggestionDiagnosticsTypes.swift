@@ -1,11 +1,7 @@
 import Foundation
 
-/// Shared diagnostics types for Suggestion pipeline runs.
-///
-/// Lives in AutoCompCore so it can be recorded/aggregated in unit tests.
 public enum SuggestionDiagnosticsTypes {
 
-    /// A single diagnostic event emitted by pipeline steps.
     public struct Event: Sendable, Equatable {
         public enum Kind: String, Sendable {
             case timing
@@ -27,7 +23,6 @@ public enum SuggestionDiagnosticsTypes {
         }
     }
 
-    /// Aggregated diagnostics for a pipeline run.
     public struct Report: Sendable, Equatable {
         public var events: [Event]
 

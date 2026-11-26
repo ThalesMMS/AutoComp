@@ -111,9 +111,6 @@ final class EmojiPickerController: InlineCommandControlling {
             guard isActive else {
                 return false
             }
-            // While the picker is open, arrow keys belong to the picker. The
-            // keyboard service maps supported arrows to EmojiKeyboardCommand;
-            // swallowing other navigation prevents caret movement mid-query.
             return true
         case .tab, .acceptAll:
             guard isActive else {

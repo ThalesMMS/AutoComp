@@ -10,6 +10,9 @@ final class ScreenOCRGeometryFallbackResolver: @unchecked Sendable {
     private var lastStableContext: ScreenOCRGeometryCandidate?
     private var lastRawText: String?
     private var repeatedRawTextCount = 0
+    private static let ocrQueue = DispatchQueue(label: "com.autocomp.screen-ocr-geometry", qos: .userInitiated)
+    private let flightLock = NSLock()
+    private var isResolving = false
 
     init(
         screenshotTimeout: TimeInterval = 1.25,
@@ -20,6 +23,11 @@ final class ScreenOCRGeometryFallbackResolver: @unchecked Sendable {
     }
 
     func resolve(searchRect: CGRect?, authoritativeText: String) async -> ScreenOCRGeometryFallback? {
+        guard beginResolving() else {
+            GeometryDebug.log("ax-fallback source=screenOCR-geometry status=busy")
+            return nil
+        }
+        defer { endResolving() }
         guard CGPreflightScreenCaptureAccess() else {
             GeometryDebug.log("ax-fallback source=screenOCR-geometry status=screen-recording-off")
             return nil
@@ -36,15 +44,7 @@ final class ScreenOCRGeometryFallbackResolver: @unchecked Sendable {
         }
         clearCaptureFailure()
 
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["pt-BR", "en-US"]
-
-        let handler = VNImageRequestHandler(cgImage: image)
-        do {
-            try handler.perform([request])
-        } catch {
+        guard let observations = await recognizeText(in: image) else {
             GeometryDebug.log("ax-fallback source=screenOCR-geometry status=ocr-failed")
             return nil
         }
@@ -54,7 +54,7 @@ final class ScreenOCRGeometryFallbackResolver: @unchecked Sendable {
         if let searchRect, effectiveSearchRect == nil {
             GeometryDebug.log("ax-fallback source=screenOCR-geometry ignored-search-rect raw=\(searchRect)")
         }
-        let candidates = (request.results ?? []).compactMap { observation -> ScreenOCRLine? in
+        let candidates = observations.compactMap { observation -> ScreenOCRLine? in
             guard let candidate = observation.topCandidates(1).first else {
                 return nil
             }
@@ -399,6 +399,38 @@ final class ScreenOCRGeometryFallbackResolver: @unchecked Sendable {
             return image
         case .timedOut:
             return nil
+        }
+    }
+
+    private func beginResolving() -> Bool {
+        flightLock.lock()
+        defer { flightLock.unlock() }
+        guard !isResolving else { return false }
+        isResolving = true
+        return true
+    }
+
+    private func endResolving() {
+        flightLock.lock()
+        isResolving = false
+        flightLock.unlock()
+    }
+
+    private func recognizeText(in image: CGImage) async -> [VNRecognizedTextObservation]? {
+        await withCheckedContinuation { continuation in
+            Self.ocrQueue.async {
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = false
+                request.recognitionLanguages = ["pt-BR", "en-US"]
+                let handler = VNImageRequestHandler(cgImage: image)
+                do {
+                    try handler.perform([request])
+                    continuation.resume(returning: request.results ?? [])
+                } catch {
+                    continuation.resume(returning: nil)
+                }
+            }
         }
     }
 

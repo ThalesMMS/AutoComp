@@ -1,11 +1,5 @@
 import Foundation
 
-/// A predefined remote backend endpoint configuration.
-///
-/// These presets are intended to help users quickly choose a common local server setup.
-///
-/// - Important: Matching is intentionally strict. A preset only matches when the stored base URL
-///   string is exactly equal to the preset's `defaultBaseURL`.
 public enum RemoteEndpointPreset: String, CaseIterable, Identifiable, Sendable {
     case lmStudio
     case ollama
@@ -15,7 +9,6 @@ public enum RemoteEndpointPreset: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    /// Display name intended for Settings UI.
     public var title: String {
         switch self {
         case .lmStudio:
@@ -31,9 +24,6 @@ public enum RemoteEndpointPreset: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The default base URL string for this preset.
-    ///
-    /// Returns `nil` for `.custom`.
     public var defaultBaseURL: String? {
         switch self {
         case .lmStudio:
@@ -49,9 +39,6 @@ public enum RemoteEndpointPreset: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Returns whether this preset matches the provided base URL string.
-    ///
-    /// Matching uses exact string equality.
     public func matches(baseURL: String) -> Bool {
         guard let defaultBaseURL else {
             return false
@@ -59,9 +46,6 @@ public enum RemoteEndpointPreset: String, CaseIterable, Identifiable, Sendable {
         return defaultBaseURL == baseURL
     }
 
-    /// Returns the preset that matches a stored base URL string.
-    ///
-    /// If no preset matches exactly, returns `.custom`.
     public static func preset(forBaseURL baseURL: String) -> RemoteEndpointPreset {
         allCases.first(where: { $0.matches(baseURL: baseURL) }) ?? .custom
     }

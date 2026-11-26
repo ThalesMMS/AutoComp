@@ -136,7 +136,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
                 return nil
             }
 
-            // Common Homebrew lib locations.
             let libDir = prefix + "/lib"
             let optLibDir = prefix + "/opt/llama.cpp/lib"
 
@@ -145,7 +144,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
                 return fileManager.fileExists(atPath: path, isDirectory: &isDir) && isDir.boolValue
             }
 
-            // If Homebrew exists but we can't find any plausible lib directory, still surface the prefix.
             var dylibCandidates: [String] = []
             for searchPath in librarySearchPaths {
                 for name in knownDylibNames {
@@ -201,7 +199,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             )
         }
 
-        // Search common layouts inside a custom install.
         let candidateDirs = [
             standardized,
             standardized + "/lib",
@@ -510,11 +507,7 @@ public struct LocalModelDiagnosticsRunner: Sendable {
     public func evaluateMemoryFit(estimate: MemoryEstimate, snapshot: DeviceMemorySnapshot) -> MemoryFitResult {
         let total = snapshot.totalBytes
 
-        // Prefer available if we can obtain it; else fall back to total RAM heuristics.
         if let available = snapshot.availableBytes, available > 0 {
-            // Conservative thresholds:
-            // - likely OOM if high estimate exceeds 90% of available
-            // - tight if high estimate exceeds 70% of available
             if estimate.totalHighBytes >= Int64(Double(available) * 0.90) {
                 return MemoryFitResult(status: .likelyOOM, snapshot: snapshot, estimate: estimate)
             }
@@ -524,7 +517,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             return MemoryFitResult(status: .ok, snapshot: snapshot, estimate: estimate)
         }
 
-        // Total-RAM based fallback.
         if total <= 0 {
             return MemoryFitResult(status: .unknown, snapshot: snapshot, estimate: estimate)
         }
@@ -670,7 +662,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
         for candidate in homebrewCandidates {
             results.append(contentsOf: candidate.dylibCandidates)
         }
-        // Preserve order while de-duping.
         var seen: Set<String> = []
         return results.filter { seen.insert($0).inserted }
     }
@@ -747,12 +738,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             return DylibLoadabilityCheckResult(path: path, status: .unreadable, dlopenError: nil)
         }
 
-        // IMPORTANT: dlopen() executes library initializers, which can abort for some llama.cpp/ggml
-        // builds if loaded in an unexpected context (e.g., during unit tests or without expected env).
-        // To keep diagnostics safe, we do not dlopen here.
-        //
-        // Instead we report the library as "present" when it is a readable regular file. Deeper
-        // validation (architecture/deps) is handled separately.
         return DylibLoadabilityCheckResult(path: path, status: .ok, dlopenError: nil)
     }
 
@@ -869,7 +854,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             return .unknown
         }
 
-        // Thin Mach-O.
         if magic == MH_MAGIC || magic == MH_MAGIC_64 || magic == MH_CIGAM || magic == MH_CIGAM_64 {
             let swap = (magic == MH_CIGAM || magic == MH_CIGAM_64)
             guard var cpuTypeU32 = readU32(4) else {
@@ -880,7 +864,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             return MachOScanResult(path: path, isMachO: true, architectures: [cpuTypeToArch(cpuType)], parseError: nil)
         }
 
-        // Fat/universal Mach-O.
         if magic == FAT_MAGIC || magic == FAT_CIGAM || magic == FAT_MAGIC_64 || magic == FAT_CIGAM_64 {
             let swap = (magic == FAT_CIGAM || magic == FAT_CIGAM_64)
             guard var nfat = readU32(4) else {
@@ -910,8 +893,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
     }
 
     private func queryVMStatPageFreeBytes() -> Int64? {
-        // On macOS, `host_statistics64` with `vm_statistics64` provides free/inactive counts.
-        // We use free + inactive as a coarse "available" proxy.
         var pageSize: vm_size_t = 0
         let pageSizeKern = host_page_size(mach_host_self(), &pageSize)
         guard pageSizeKern == KERN_SUCCESS else { return nil }
@@ -933,8 +914,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
     }
 
     private func querySystemMemoryPressureLevel() -> String? {
-        // Best-effort: macOS memory pressure is available via dispatch source.
-        // Here we return nil unless we can infer a stable value.
         return nil
     }
 
@@ -962,15 +941,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
         }
     }
 
-    /// Estimates a conservative memory range for local inference.
-    ///
-    /// This is intentionally approximate because GGUF does not reliably encode all information needed
-    /// (e.g., exact number of layers, embedding size) without parsing tensors.
-    ///
-    /// - Parameters:
-    ///   - fileSizeBytes: Model file size.
-    ///   - contextLength: Context length from metadata if available.
-    ///   - quantizationLabel: Coarse quantization label.
     public func estimateMemoryRequirements(
         fileSizeBytes: Int64?,
         contextLength: Int?,
@@ -988,17 +958,12 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             usesFallback = true
         }
 
-        // KV cache is model-dependent; we pick a heuristic based on common llama-family sizes.
-        // Per-token KV bytes roughly scales with hidden size and layer count.
-        // We use a broad range: 0.5 MiB – 2 MiB per 1k context.
         let kvPer1kLow: Int64 = 512 * 1024
         let kvPer1kHigh: Int64 = 2 * 1024 * 1024
         let ctxUnits = Int64((Double(ctx) / 1024.0).rounded(.up))
         let kvLow = kvPer1kLow * ctxUnits
         let kvHigh = kvPer1kHigh * ctxUnits
 
-        // Overhead accounts for runtime allocations, rope buffers, scratch, and safety headroom.
-        // Quantized models often have extra buffers; use 10–30% of weights.
         let overheadLow = Int64(Double(weights) * 0.10)
         let overheadHigh = Int64(Double(weights) * 0.30)
 
@@ -1027,12 +992,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
         )
     }
 
-    /// Lightweight GGUF parser.
-    ///
-    /// It validates the GGUF magic and attempts to extract a few commonly used metadata keys:
-    /// - general.architecture (string)
-    /// - <architecture>.context_length (u32), with llama.context_length as a fallback
-    /// - general.file_type (u32) which is mapped to a coarse quantization label
     public func parseGGUFHeader(atPath path: String) throws -> GGUFHeaderSummary {
         guard FileManager.default.isReadableFile(atPath: path) else {
             throw GGUFHeaderParseError.fileNotReadable
@@ -1048,7 +1007,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
 
         defer { try? handle.close() }
 
-        // Read the first 1 MiB which is enough for header + key/value metadata for typical GGUF files.
         let maxBytes = 1_048_576
         let data: Data
         do {
@@ -1063,15 +1021,12 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             throw GGUFHeaderParseError.invalidMagic
         }
 
-        // version (u32)
         _ = cursor.readUInt32()
 
-        // tensorCount (u64), kvCount (u64)
         guard cursor.readUInt64() != nil, cursor.readUInt64() != nil else {
             throw GGUFHeaderParseError.unsupportedFormat
         }
 
-        // Iterate over key-value entries.
         var architecture: String?
         var contextLengthsByArchitecture: [String: Int] = [:]
         var fileType: UInt32?
@@ -1082,7 +1037,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
             guard let valueTypeRaw = cursor.readUInt32() else { break }
 
             guard let valueType = GGUFValueType(rawValue: valueTypeRaw) else {
-                // Unknown type; cannot reliably skip.
                 break
             }
 
@@ -1098,7 +1052,6 @@ public struct LocalModelDiagnosticsRunner: Sendable {
                     fileType = UInt32(v)
                 }
             } else {
-                // Skip value
                 guard cursor.skipValue(type: valueType) else {
                     break
                 }
@@ -1139,7 +1092,6 @@ private enum GGUFValueType: UInt32 {
 }
 
 private enum GGUFFileType: UInt32 {
-    // Coarse mapping; values follow common gguf "general.file_type" codes used by llama.cpp.
     case allF32 = 0
     case mostlyF16 = 1
     case mostlyQ4_0 = 2
@@ -1234,7 +1186,6 @@ private struct GGUFDataCursor {
         case .string:
             return skipString()
         case .array:
-            // array: u32 element type + u64 length + elements
             guard let elementTypeRaw = readUInt32(), let length = readUInt64() else { return false }
             guard let elementType = GGUFValueType(rawValue: elementTypeRaw) else { return false }
             for _ in 0..<length {

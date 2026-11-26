@@ -1,10 +1,6 @@
 import Foundation
 
 public enum ProviderInvocation {
-    /// Minimal, pipeline-friendly representation of what we send to a completion provider.
-    ///
-    /// This is intentionally aligned with existing provider APIs (`CompletionProvider` and
-    /// `MultipleCompletionProvider`) so the provider invocation step can map 1:1.
     public struct Request: Sendable, Equatable {
         public let context: TextContext
         public let privacySettings: PrivacySettings
@@ -30,7 +26,6 @@ public enum ProviderInvocation {
         }
     }
 
-    /// Provider response envelope.
     public struct Response: Sendable, Equatable {
         public let suggestions: [Suggestion]
 

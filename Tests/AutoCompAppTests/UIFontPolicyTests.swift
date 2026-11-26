@@ -3,26 +3,6 @@ import Foundation
 import XCTest
 
 final class UIFontPolicyTests: XCTestCase {
-    func testUIDecisionDocumentDefinesFontPolicy() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/UIDecisions.md"),
-            encoding: .utf8
-        )
-
-        for requiredText in [
-            "AutoComp does not bundle custom fonts by default",
-            "Inline ghost text should first use AX attributed text attributes when available",
-            "falls back to a system font sized from host field geometry",
-            "size approximated from the host text field geometry",
-            "system monospaced design",
-            "license",
-            "attribution",
-            "Bundled font assets: none"
-        ] {
-            XCTAssertTrue(document.contains(requiredText), "Missing UI font policy text: \(requiredText)")
-        }
-    }
-
     func testInlineDebugAndPromptFontPolicyIsReflectedInSource() throws {
         let root = try packageRoot()
         let overlayStyleSource = try String(
@@ -72,5 +52,4 @@ final class UIFontPolicyTests: XCTestCase {
 
         XCTAssertTrue(fontAssetPaths.isEmpty, "Unexpected bundled font assets: \(fontAssetPaths)")
     }
-
 }

@@ -1,6 +1,5 @@
 import AppKit
 
-// TextContext and CaretGeometryQuality live in AutoCompApp; explicit import required after file split.
 import AutoCompCore
 
 struct OverlayGeometryValidation: Equatable {

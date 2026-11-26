@@ -300,6 +300,9 @@ public struct RemoteCompletionProvider: MultiplePersonalizationContextAwareCompl
                 request: completionRequest
             )
             guard !text.isEmpty else {
+                CompletionDiagnosticsLog.log(
+                    "remote-choice-dropped stage=\(CompletionDiagnosticsLog.emptySuggestionStage(rawText: rawText, request: completionRequest)) rawLen=\(rawText.utf16.count) suffixLen=\(completionRequest.truncatedTextAfterCursor?.utf16.count ?? 0) suffixStartsWithNewline=\(completionRequest.truncatedTextAfterCursor?.first?.isNewline ?? false)"
+                )
                 return nil
             }
             return Suggestion(
@@ -311,6 +314,9 @@ public struct RemoteCompletionProvider: MultiplePersonalizationContextAwareCompl
         }.deduplicatedByVisibleText()
 
         guard !suggestions.isEmpty else {
+            if decoded.choices.contains(where: { $0.message == nil && $0.text == nil }) {
+                throw RemoteCompletionError.connectivity(.malformedResponse)
+            }
             throw RemoteCompletionError.emptyResponse
         }
 

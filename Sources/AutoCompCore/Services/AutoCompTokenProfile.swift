@@ -145,7 +145,7 @@ public enum AutoCompTokenProfileError: LocalizedError, Equatable, Sendable {
 }
 
 public enum AutoCompTokenProfileCodec {
-    private static let magic = Data([0x41, 0x43, 0x54, 0x4B, 0x50, 0x30, 0x31, 0x00]) // ACTKP01\0
+    private static let magic = Data([0x41, 0x43, 0x54, 0x4B, 0x50, 0x30, 0x31, 0x00])
     private static let endianMarker: UInt32 = 0x0102_0304
     private static let checksumBytes = 4
     private static let minimumEncodedRecordBytes = 16

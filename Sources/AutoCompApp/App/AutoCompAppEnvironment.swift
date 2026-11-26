@@ -46,6 +46,11 @@ struct AutoCompAppEnvironment {
     let initialCompletionBackendSettings: CompletionBackendSettings
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        if SuggestionPipelineLog.isEnabled {
+            CompletionDiagnosticsLog.setSink { message in
+                SuggestionPipelineLog.log("completion-diagnostic", fields: [message])
+            }
+        }
         let usesInlinePreviewTestProvider = arguments.contains("--ui-test-inline-preview")
         let runsSettingsConnectionUITest = arguments.contains("--ui-test-settings")
         let usesPlaygroundTestProvider = arguments.contains("--ui-test-playground")

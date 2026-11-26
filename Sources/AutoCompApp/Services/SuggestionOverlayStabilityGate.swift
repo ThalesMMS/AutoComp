@@ -4,10 +4,8 @@ import Foundation
 
 struct SuggestionOverlayStabilityGate: Equatable {
     struct Configuration: Equatable {
-        /// AX geometry can jitter by fractions of a point across repolls. Treat up to 1 pt as stable.
         static let defaultRectTolerance: CGFloat = 1.0
 
-        /// After insertion, host apps often publish a few unstable caret snapshots before settling.
         static let defaultPostAcceptanceReconciliationWindow: TimeInterval = 0.45
 
         var rectTolerance: CGFloat

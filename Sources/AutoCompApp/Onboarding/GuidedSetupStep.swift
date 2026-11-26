@@ -43,17 +43,11 @@ struct GuidedSetupStep: Identifiable, Equatable {
         status == .complete
     }
 
-    /// Extra copy shown above the checklist to guide the user back into AutoComp.
-    ///
-    /// Only shown when the app has detected that the permission is enabled in System Settings,
-    /// but the process must be relaunched for the permission to take effect.
     var relaunchGuidanceBannerMessage: String? {
         guard primaryAction == .relaunchApp else { return nil }
         return "AutoComp can see that \(title) is enabled in System Settings, but it won’t take effect until you relaunch AutoComp."
     }
 
-    /// Step-local guidance copy used in the checklist detail text.
-    /// Only present when a relaunch is required.
     var relaunchGuidanceDetail: String? {
         guard primaryAction == .relaunchApp else { return nil }
         return "Return to AutoComp, then click Relaunch AutoComp to apply this change."

@@ -315,10 +315,10 @@ public struct SuggestionReuseStore: Sendable {
     private func scriptFamily(_ text: String) -> Int? {
         for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
             switch scalar.value {
-            case 0x0041...0x024F: return 1 // Latin
-            case 0x0400...0x052F: return 2 // Cyrillic
-            case 0x0600...0x06FF: return 3 // Arabic
-            case 0x3040...0x30FF, 0x3400...0x9FFF: return 4 // Japanese/CJK
+            case 0x0041...0x024F: return 1
+            case 0x0400...0x052F: return 2
+            case 0x0600...0x06FF: return 3
+            case 0x3040...0x30FF, 0x3400...0x9FFF: return 4
             default: return 5
             }
         }

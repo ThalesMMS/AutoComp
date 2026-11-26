@@ -3,28 +3,6 @@ import Foundation
 import XCTest
 
 final class ShortcutRecordingDecisionTests: XCTestCase {
-    func testDecisionDocumentChoosesInternalRecorderAndCoversAcceptanceScope() throws {
-        let root = try packageRoot()
-        let document = try String(
-            contentsOf: root.appendingPathComponent("Docs/ShortcutRecordingDecision.md"),
-            encoding: .utf8
-        )
-
-        for requiredText in [
-            "AutoComp uses its own SwiftUI/AppKit shortcut recorder",
-            "instead of adding MASShortcut",
-            "NSViewRepresentable",
-            "Input Monitoring",
-            "System Shortcut Conflicts",
-            "keyCode",
-            "modifiers",
-            "trigger",
-            "Contextual Tab acceptance must stay in the existing event-tap pipeline"
-        ] {
-            XCTAssertTrue(document.contains(requiredText), "Missing shortcut decision text: \(requiredText)")
-        }
-    }
-
     func testSettingsUsesInternalRecorderAndPackageDoesNotAddMASShortcut() throws {
         let root = try packageRoot()
         let settingsSource = try settingsSourceContents(packageRoot: root)
@@ -39,5 +17,4 @@ final class ShortcutRecordingDecisionTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("KeyboardShortcutBinding(event: event, trigger: .flagsChanged)"))
         XCTAssertFalse(package.contains("MASShortcut"))
     }
-
 }

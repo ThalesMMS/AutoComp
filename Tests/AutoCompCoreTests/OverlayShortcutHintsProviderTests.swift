@@ -5,7 +5,6 @@ import XCTest
 
 final class OverlayShortcutHintsProviderTests: XCTestCase {
     func testHintsFormatsExpectedBindings() {
-        // Arrange: use a deterministic formatter that makes it obvious which binding was passed.
         let provider = OverlayShortcutHintsProvider { binding in
             "kc:\(binding.keyCode)|m:\(binding.modifiers.rawValue)|t:\(binding.trigger)"
         }
@@ -20,10 +19,8 @@ final class OverlayShortcutHintsProviderTests: XCTestCase {
             toggleAutocomplete: KeyboardShortcutBinding(keyCode: 11, modifiers: [.control])
         )
 
-        // Act
         let hints = provider.hints(from: settings)
 
-        // Assert
         XCTAssertEqual(hints.acceptNextWord, "kc:48|m:0|t:keyDown")
         XCTAssertEqual(hints.acceptFullSuggestion, "kc:36|m:1|t:keyDown")
         XCTAssertEqual(hints.previousSuggestion, "kc:123|m:0|t:keyDown")

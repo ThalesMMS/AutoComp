@@ -1,10 +1,6 @@
 import AutoCompCore
 import Foundation
 
-/// Reports whether the currently-selected completion backend is configured enough to be usable.
-///
-/// Note: this check is intentionally conservative and does not attempt network I/O.
-/// Network reachability is handled by `BackendReachabilityHealthCheck`.
 struct BackendConfigurationHealthCheck {
     static let id = "backend.configuration"
 
@@ -107,7 +103,6 @@ struct BackendConfigurationHealthCheck {
             )
 
         case .appleIntelligence:
-            // Configuration is implicit; availability depends on OS/hardware and is surfaced elsewhere.
             return HealthCheck(
                 id: Self.id,
                 title: "Backend Configuration",

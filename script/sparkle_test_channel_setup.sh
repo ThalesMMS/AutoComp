@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Sparkle test-channel helper.
-#
-# Purpose:
-# - Generate a minimal local appcast for a DMG/ZIP from the current release helper.
-# - Create variants to exercise common failure modes (invalid signature, missing file)
-# - Print instructions to point AutoComp at the local appcast via Info.plist overrides
-#
-# This script is intentionally "offline" and does not modify the app bundle.
-# It produces files you can host via a simple local HTTP server.
-
 SELF_NAME="$(basename "$0")"
 
 usage() {
@@ -98,7 +88,6 @@ APPCAST_DOWNGRADE_XML="$OUT_DIR/appcast_downgrade.xml"
 BASE_URL="${AUTOCOMP_APPCAST_BASE_URL:-}"
 ENCLOSURE_URL="$ARCHIVE_BASENAME"
 if [[ -n "$BASE_URL" ]]; then
-    # Trim trailing slash
     BASE_URL="${BASE_URL%/}"
     ENCLOSURE_URL="$BASE_URL/$ARCHIVE_BASENAME"
 fi
@@ -184,7 +173,6 @@ Next steps (manual):
 
      The appcast URLs below assume the directory is served at:
        $PUBLIC_BASE_URL
-
 
   2) Point AutoComp at the test appcast.
      AutoComp requires SUFeedURL and SUPublicEDKey in its Info.plist.

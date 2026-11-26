@@ -1,10 +1,6 @@
 import Foundation
 import AutoCompCore
 
-/// Adapts the app's keyboard shortcut settings to UI-friendly overlay hint strings.
-///
-/// The overlay UI should depend on this (or on `OverlayShortcutHints`) rather than
-/// hardcoding labels like "Tab".
 struct OverlayShortcutHintsProvider {
     private let formatter: (KeyboardShortcutKeycapFormatter.Binding) -> String
 

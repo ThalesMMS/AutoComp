@@ -342,7 +342,6 @@ struct PrivacySettingsView: View {
     }
 
     private var normalizedDraftPrivacyDomain: String {
-        // PrivacySettings.normalizedDomain legacy contract: domain input is canonicalized before saving.
         DomainNormalization.canonicalDomainStringAllowingEmpty(from: draftPrivacyDomain)
     }
 

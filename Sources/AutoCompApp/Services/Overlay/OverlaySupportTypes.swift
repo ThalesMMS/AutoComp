@@ -2,7 +2,6 @@ import AppKit
 import AutoCompCore
 import SwiftUI
 
-// Shared overlay-layer types that are referenced across presenters and the overlay service.
 
 enum PreviewPresentationTier: Equatable {
     case nativeInline
@@ -35,10 +34,6 @@ enum GeometryDebug {
         channel.log(message())
     }
 
-    /// Writes an intentionally unredacted geometry artifact for controlled developer and CI smoke runs.
-    ///
-    /// Unified log and stderr output stay redacted above; this file path is opt-in because UI geometry
-    /// smoke tests need exact fields such as tier, panel frame, and suffix length.
     private static func writeUnredactedDebugArtifact(_ resolvedMessage: String) {
         if let path = artifactPath,
            !path.isEmpty,

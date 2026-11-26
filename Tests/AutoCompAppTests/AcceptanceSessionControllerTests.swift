@@ -443,6 +443,62 @@ final class AcceptanceSessionControllerTests: XCTestCase {
         )
     }
 
+    func testGoogleDocsDelayedEchoOfLatestWordKeepsMultiWordSession() {
+        let controller = AcceptanceSessionController()
+        let app = AppIdentity(bundleID: "com.google.Chrome", displayName: "Chrome", processID: 1)
+        func docsContext(_ text: String, id: String, x: CGFloat) -> TextContext {
+            let frame = CGRect(x: x, y: 381, width: 626, height: 1)
+            return TextContext(
+                app: app,
+                domain: "docs.google.com",
+                focusedElementID: id,
+                stableFieldIdentity: StableFieldIdentity(
+                    app: app,
+                    domain: "docs.google.com",
+                    role: "AXTextArea",
+                    subrole: nil,
+                    focusedElementFrame: frame
+                ),
+                textBeforeCursor: text,
+                textAfterCursor: "\nA impressão diagnóstica segue abaixo.",
+                selectedRange: NSRange(location: (text as NSString).length, length: 0),
+                focusedElementRect: frame
+            )
+        }
+        var context = docsContext("Achados ", id: "docs-a", x: 420)
+        var suggestion = Suggestion(
+            baseContextID: context.id,
+            visibleText: "tomográficos compatíveis com normalidade",
+            latencyMs: 20
+        )
+        var acceptedSoFar = "Achados "
+        var contextBeforeLatestWord = context
+        for step in 0..<3 {
+            let previous = suggestion
+            var updated = suggestion
+            let accepted = updated.acceptNextWord()!
+            controller.recordAcceptance(
+                previousContext: context,
+                previousSuggestion: previous,
+                updatedSuggestion: updated,
+                acceptedText: accepted,
+                now: now.addingTimeInterval(Double(step))
+            )
+            contextBeforeLatestWord = context
+            acceptedSoFar += accepted
+            context = docsContext(acceptedSoFar, id: "docs-\(step)", x: 420 + CGFloat(step) * 40)
+            suggestion = updated
+        }
+
+        let lateRead = docsContext(contextBeforeLatestWord.textBeforeCursor, id: "docs-late", x: 999)
+        let result = controller.handleAcceptedSuggestionSession(
+            context: lateRead,
+            currentSuggestion: suggestion,
+            now: now.addingTimeInterval(2.1)
+        )
+        XCTAssertNotEqual(result, .cleared)
+    }
+
     func testPublishedSuggestionStableTextSurvivesGoogleDocsFocusIdentityDrift() {
         let controller = AcceptanceSessionController()
         let app = AppIdentity(bundleID: "com.google.Chrome", displayName: "Chrome", processID: 1)

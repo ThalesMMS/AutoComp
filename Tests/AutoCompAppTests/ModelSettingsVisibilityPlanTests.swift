@@ -23,7 +23,6 @@ final class ModelSettingsVisibilityPlanTests: XCTestCase {
         XCTAssertTrue(plan.isVisible(.backendSelection, showAdvanced: false))
         XCTAssertTrue(plan.isVisible(.localModel, showAdvanced: false))
 
-        // Remote settings must remain visible to configure fallback.
         XCTAssertTrue(plan.isVisible(.remoteBackend, showAdvanced: false))
 
         XCTAssertFalse(plan.isVisible(.remoteConsent, showAdvanced: false))
@@ -39,7 +38,6 @@ final class ModelSettingsVisibilityPlanTests: XCTestCase {
         XCTAssertTrue(plan.isVisible(.backendSelection, showAdvanced: false))
         XCTAssertTrue(plan.isVisible(.appleIntelligence, showAdvanced: false))
 
-        // Remote settings must remain visible to configure fallback.
         XCTAssertTrue(plan.isVisible(.remoteBackend, showAdvanced: false))
 
         XCTAssertFalse(plan.isVisible(.remoteConsent, showAdvanced: false))

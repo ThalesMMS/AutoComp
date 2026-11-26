@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Generate AutoComp's per-build release checklist."""
-
 from __future__ import annotations
 
 import argparse
@@ -44,7 +42,12 @@ def read_beta_gate(path: Path) -> list[dict[str, str]]:
         return []
 
     with path.open(newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle, delimiter="\t"))
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    for row in rows:
+        row_id = row.get("id")
+        if row_id:
+            row["id"] = re.sub(r"^P0-#\d+-", "P0-", row_id)
+    return rows
 
 
 def beta_status(rows: list[dict[str, str]]) -> tuple[str, str]:
@@ -189,13 +192,13 @@ def build_checklist(args: argparse.Namespace) -> tuple[str, list[str]]:
     beta_gate_status, beta_gate_note = beta_status(rows)
     headless_status, headless_evidence, headless_note = row_status(
         rows,
-        "P0-#99-headless-ci",
-        "No #106 beta gate headless row is available.",
+        "P0-headless-ci",
+        "No beta gate headless row is available.",
     )
     ui_status, ui_evidence, ui_note = row_status(
         rows,
-        "P0-#106-ui-smoke",
-        "No #106 beta gate UI smoke row is available.",
+        "P0-ui-smoke",
+        "No beta gate UI smoke row is available.",
     )
     qa_report = qa_report_from_evidence(ui_evidence)
     appcast_metadata = parse_appcast(appcast, args.skip_appcast)
@@ -213,7 +216,7 @@ def build_checklist(args: argparse.Namespace) -> tuple[str, list[str]]:
 
     checklist_rows = [
         (
-            "#106 beta gate",
+            "Beta gate",
             beta_gate_status,
             str(beta_gate_results) if beta_gate_results.exists() else "n/a",
             beta_gate_note,
@@ -221,10 +224,10 @@ def build_checklist(args: argparse.Namespace) -> tuple[str, list[str]]:
         ("Swift test/headless gate", headless_status, headless_evidence, headless_note),
         ("UI smoke", ui_status, ui_evidence, ui_note),
         (
-            "QA matrix/report",
-            "AVAILABLE" if qa_report != "n/a" else "DOCUMENTED",
-            f"Docs/AppQAMatrix.md; {qa_report}",
-            "Real-app QA matrix plus latest beta-gate report path when available.",
+            "QA report",
+            "AVAILABLE" if qa_report != "n/a" else "NOT_AVAILABLE",
+            qa_report,
+            "Latest UI smoke report from the beta gate.",
         ),
         ("Multi-suggestion popup", *multi_suggestion_check),
         ("Local llama runtime bundling", llama_runtime_status, llama_runtime_evidence, llama_runtime_note),

@@ -252,10 +252,8 @@ final class PermissionGuidanceTests: XCTestCase {
             .appendingPathComponent("Build", isDirectory: true)
             .appendingPathComponent("Products", isDirectory: true)
             .appendingPathComponent("Debug", isDirectory: true)
-        let checkoutRoot = root
-            .appendingPathComponent("AutoComp", isDirectory: true)
+        let checkoutRoot = root.appendingPathComponent("AutoComp", isDirectory: true)
         let stagedApp = checkoutRoot
-            .appendingPathComponent("AutoComp", isDirectory: true)
             .appendingPathComponent("dist", isDirectory: true)
             .appendingPathComponent("AutoComp.app", isDirectory: true)
         try FileManager.default.createDirectory(at: derivedDataBuildDirectory, withIntermediateDirectories: true)
@@ -269,7 +267,7 @@ final class PermissionGuidanceTests: XCTestCase {
             bundleID: "unknown",
             executablePath: derivedDataBuildDirectory.appendingPathComponent("AutoComp").path,
             bundleURL: derivedDataBuildDirectory,
-            searchBaseURLs: [checkoutRoot]
+            searchBaseURLs: [root]
         )
 
         let expectedPath = stagedApp.standardizedFileURL.path

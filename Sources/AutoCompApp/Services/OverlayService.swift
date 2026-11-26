@@ -211,6 +211,15 @@ final class PreviewCoordinator: SuggestionPresenter {
                 canUseMultiSuggestionPopup: multiSuggestionPopupPresenter.canPresent(suggestion, for: context)
             )
         )
+        SuggestionPipelineLog.log("presentation-decision", fields: [
+            "tier=\(decision.tier)",
+            "reason=\(decision.reason.rawValue)",
+            "visualInline=\(visualInlinePresenter.canPresent(suggestion, for: context))",
+            "quality=\(context.caretGeometryQuality.rawValue)",
+            "provenance=\(context.caretGeometryProvenance?.rawValue ?? "nil")",
+            "docsPaintedCursor=\(context.hasPaintedDocsCursor)",
+            "suffixFirstIsNewline=\(context.textAfterCursor?.first?.isNewline ?? false)"
+        ])
         if mode == .inline,
            !nativeInlineAvailability.canPresent {
             GeometryDebug.log("native-inline fallback reason=\(nativeInlineAvailability.diagnosticReason ?? "unreported") resolvedTier=\(decision.tier)")
@@ -265,7 +274,6 @@ final class PreviewCoordinator: SuggestionPresenter {
     }
 }
 
-// Presenter implementations extracted to Services/Overlay/Presenters/OverlaySuggestionPresenters.swift
 
 
 extension TextContext {

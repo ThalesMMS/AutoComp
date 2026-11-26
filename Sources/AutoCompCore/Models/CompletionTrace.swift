@@ -1,6 +1,5 @@
 import Foundation
 
-/// Opaque correlation identifier for one logical completion lifecycle.
 public struct CompletionTraceID: Codable, Equatable, Hashable, Sendable {
     public let rawValue: UUID
 
@@ -9,7 +8,6 @@ public struct CompletionTraceID: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-/// Correlation metadata that survives provider attempts and presentation.
 public struct CompletionTraceContext: Equatable, Sendable {
     public let traceID: CompletionTraceID
     public let parentTraceID: CompletionTraceID?
@@ -29,7 +27,6 @@ public struct CompletionTraceContext: Equatable, Sendable {
     }
 }
 
-/// Versioned names for the redacted local completion timeline.
 public enum CompletionTraceEventName: String, Codable, CaseIterable, Sendable {
     case inputObserved = "input-observed"
     case hostPublishStarted = "host-publish-started"
@@ -82,7 +79,6 @@ public enum CompletionTraceEventName: String, Codable, CaseIterable, Sendable {
     case traceFinished = "trace-finished"
 }
 
-/// Closed reason codes prevent user content from being smuggled into trace data.
 public enum CompletionTraceReasonCode: String, Codable, Sendable {
     case automatic
     case manual
@@ -131,7 +127,6 @@ public enum CompletionTraceOutcome: String, Codable, Sendable {
     case finished
 }
 
-/// Privacy-safe JSONL record. It intentionally has no free-form text fields.
 public struct CompletionTraceEvent: Codable, Equatable, Sendable {
     public static let currentSchemaVersion = 6
 

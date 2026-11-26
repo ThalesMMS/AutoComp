@@ -143,13 +143,10 @@ public struct CompletionProviderRouter: MultiplePersonalizationContextAwareCompl
                 throw primaryError
             }
 
-            // When local loading fails, capture context for user-facing diagnostics.
             if activeKind == .localLlama {
                 await LocalModelFailureDiagnosticsSink.shared.record(error: primaryError)
             }
 
-            // Remote fallback is explicitly opt-in and only attempted after a local failure.
-            // If consent is missing, the original error is surfaced.
             do {
                 try requireRemoteConsent(for: fallbackKind, scope: .remoteFallback)
             } catch {
@@ -215,13 +212,10 @@ public struct CompletionProviderRouter: MultiplePersonalizationContextAwareCompl
                 throw primaryError
             }
 
-            // When local loading fails, capture context for user-facing diagnostics.
             if activeKind == .localLlama {
                 await LocalModelFailureDiagnosticsSink.shared.record(error: primaryError)
             }
 
-            // Remote fallback is explicitly opt-in and only attempted after a local failure.
-            // If consent is missing, the original error is surfaced.
             do {
                 try requireRemoteConsent(for: fallbackKind, scope: .remoteFallback)
             } catch {

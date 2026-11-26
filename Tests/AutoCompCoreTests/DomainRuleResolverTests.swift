@@ -9,7 +9,7 @@ final class DomainRuleResolverTests: XCTestCase {
             ("mail.google.com", .deny),
             ("outlook.office.com", .deny),
             ("outlook.live.com", .deny),
-            ("docs.google.com", .visualContextRequired),
+            ("docs.google.com", .allow),
             ("sheets.google.com", .manualOnly),
             ("slides.google.com", .manualOnly),
             ("example.com", .allow)
@@ -55,7 +55,7 @@ final class DomainRuleResolverTests: XCTestCase {
     func testRulePresetsDoNotContradictProductionDefaults() throws {
         XCTAssertEqual(
             try XCTUnwrap(DomainWebAppRulePresetCatalog.preset(id: DomainWebAppRulePresetCatalog.PresetId.googleDocs)).defaultAction,
-            .visualContextRequired
+            .allow
         )
         XCTAssertEqual(
             try XCTUnwrap(DomainWebAppRulePresetCatalog.preset(id: DomainWebAppRulePresetCatalog.PresetId.googleSheets)).defaultAction,

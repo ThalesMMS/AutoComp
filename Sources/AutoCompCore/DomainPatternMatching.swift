@@ -21,14 +21,10 @@ public struct DomainPatternMatch: Sendable, Equatable {
 }
 
 public enum DomainPatternMatcher {
-    /// Normalizes a host string for matching.
-    ///
-    /// - Important: This is **host-only** normalization. Do not pass full URLs.
     public static func normalizeHost(_ host: String) -> String? {
         let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        // Strip a trailing dot (rare but valid in DNS; treat as equivalent).
         let lowercased = trimmed.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard !lowercased.isEmpty else { return nil }
         return lowercased
@@ -48,21 +44,12 @@ public enum DomainPatternMatcher {
             return DomainPatternMatch(isMatch: isMatch, specificity: .exact)
 
         case .subdomainWildcard:
-            // Wildcard should match subdomains only, not the base domain.
-            // e.g. pattern *.example.com matches a.example.com and b.c.example.com.
             let suffix = "." + pattern.value
             let isMatch = host.hasSuffix(suffix) && host != pattern.value
             return DomainPatternMatch(isMatch: isMatch, specificity: .subdomainWildcard)
         }
     }
 
-    /// Returns the best matching rule using deterministic precedence.
-    ///
-    /// Precedence:
-    /// 1. Enabled rules only.
-    /// 2. Higher specificity: exact > subdomain wildcard > any.
-    /// 3. For ties on specificity, longer pattern value wins.
-    /// 4. Final stable tie-breaker: rule UUID string (ascending).
     public static func bestMatchingRule(forHost host: String, rules: [DomainWebAppRule]) -> DomainWebAppRule? {
         let enabledRules = rules.filter { $0.isEnabled }
 

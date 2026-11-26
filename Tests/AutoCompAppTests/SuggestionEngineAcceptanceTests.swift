@@ -416,7 +416,7 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         engine.stop()
     }
 
-    func testGoogleDocsProductionDefaultBlocksAutomaticWithoutVisualContext() async throws {
+    func testGoogleDocsProductionDefaultAllowsAutomaticWithoutVisualContext() async throws {
         let app = AppIdentity(bundleID: "com.google.Chrome", displayName: "Google Chrome", processID: 1)
         let context = TextContext(
             app: app,
@@ -443,9 +443,8 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         try await Task.sleep(nanoseconds: 900_000_000)
 
         let callCount = await completionProvider.getCallCount()
-        XCTAssertEqual(callCount, 0)
-        XCTAssertNil(engine.currentSuggestion)
-        XCTAssertEqual(engine.diagnostics.eligibility?.skipReason, "domain-needs-visual-context")
+        XCTAssertEqual(callCount, 1)
+        XCTAssertNotEqual(engine.diagnostics.eligibility?.skipReason, "domain-needs-visual-context")
         engine.stop()
     }
 
@@ -1671,7 +1670,6 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         try await Task.sleep(nanoseconds: 250_000_000)
         XCTAssertEqual(engine.currentSuggestion?.visibleText, "continue this")
 
-        // Change focus/element identity before acceptance. Accept should be blocked by guardrails.
         await contextProvider.updateContext(mismatchedContext)
         let inserter = RecordingTextInserter()
         let outcome = await engine.acceptAll(using: inserter)
@@ -1679,11 +1677,9 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         XCTAssertEqual(outcome, .passedThrough)
         XCTAssertEqual(inserter.insertedText, "")
 
-        // Guardrails should clear current suggestion immediately.
         XCTAssertNil(engine.currentSuggestion)
         XCTAssertNil(presenter.lastSuggestion)
 
-        // And it should request a fresh suggestion for the live context.
         try await Task.sleep(nanoseconds: 950_000_000)
         let callCountAfterRegenerate = await completionProvider.getCallCount()
         XCTAssertGreaterThanOrEqual(callCountAfterRegenerate, 2)
@@ -1924,8 +1920,6 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         try await Task.sleep(nanoseconds: 250_000_000)
         XCTAssertEqual(engine.currentSuggestion?.visibleText, "continue this")
 
-        // Wait past the freshness window before attempting acceptance.
-        // (Policy defined in core guardrails. Keep this test tolerant and just sleep past it.)
         try await Task.sleep(nanoseconds: 12_000_000_000)
 
         let inserter = RecordingTextInserter()
@@ -1936,7 +1930,6 @@ final class SuggestionEngineAcceptanceTests: XCTestCase {
         XCTAssertNil(engine.currentSuggestion)
         XCTAssertNil(presenter.lastSuggestion)
 
-        // Regeneration should have been requested.
         try await Task.sleep(nanoseconds: 950_000_000)
         let callCountAfterRegenerate = await completionProvider.getCallCount()
         XCTAssertGreaterThanOrEqual(callCountAfterRegenerate, 2)

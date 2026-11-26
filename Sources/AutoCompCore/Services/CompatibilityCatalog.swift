@@ -86,9 +86,7 @@ public struct CompatibilityCatalog: Sendable {
                 defaultMode: .inline,
                 requiresSetup: true,
                 domains: [domain],
-                notes: "Enable screen reader support and braille support in Google Docs, and disable Smart Compose.",
-                // Keep activation inherited here; production domain rules require visual context
-                // before automatic Google Docs suggestions.
+                notes: "Turn on Google Docs accessibility support (AutoComp offers a button when it is off), enable braille support, and disable Smart Compose.",
                 defaultActivationMode: profile.defaultActivationMode
             )
         } else if let domain, hostCategory == .chat {

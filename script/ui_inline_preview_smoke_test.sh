@@ -63,8 +63,6 @@ if [[ "$SAFE_OVERLAY_MODE" == "1" ]]; then
   sleep 1
 fi
 
-# Controlled FIM case: create a suffix in TextEdit, move the caret before it,
-# trigger manually, and verify logs record a non-empty suffix completion.
 osascript -e 'tell application "System Events" to keystroke "a" using command down'
 osascript -e 'tell application "System Events" to keystroke "A reuniao porque o prazo mudou."'
 osascript <<'OSA'

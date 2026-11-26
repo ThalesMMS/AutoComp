@@ -57,8 +57,6 @@ typedef struct AutoCompLlamaTokenMetadata {
     int32_t byte_count;
 } AutoCompLlamaTokenMetadata;
 
-/// Called after each generated token with the UTF-8 text accumulated so far.
-/// Return false to stop generation after the current token.
 typedef bool (*AutoCompLlamaStreamCallback)(
     const char *accumulated_text,
     int32_t sequence,

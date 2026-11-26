@@ -2,6 +2,24 @@ import AutoCompCore
 import XCTest
 
 final class PromptBuilderTests: XCTestCase {
+    func testFillInMiddleOnlyWhenTheCursorLineHasTextAfterIt() {
+        func context(after: String?) -> TextContext {
+            TextContext(
+                app: AppIdentity(bundleID: "com.google.Chrome", displayName: "Google Chrome", processID: 1),
+                domain: "docs.google.com",
+                focusedElementID: "field",
+                textBeforeCursor: "O paciente ",
+                textAfterCursor: after
+            )
+        }
+        let builder = PromptBuilder()
+
+        XCTAssertEqual(builder.mode(for: context(after: " \nA impressão diagnóstica segue abaixo.")), .continuation)
+        XCTAssertEqual(builder.mode(for: context(after: "\n\nOutro parágrafo")), .continuation)
+        XCTAssertEqual(builder.mode(for: context(after: nil)), .continuation)
+        XCTAssertEqual(builder.mode(for: context(after: "apresenta alterações\nOutro")), .fillInMiddle)
+    }
+
     func testPromptOmitsDisabledOptionalSources() {
         let context = TextContext(
             app: AppIdentity(bundleID: "com.apple.TextEdit", displayName: "TextEdit", processID: 1),

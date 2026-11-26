@@ -2,38 +2,6 @@
 import XCTest
 
 final class ReleasePipelineTests: XCTestCase {
-    func testReleaseDocumentationCoversRequiredDistributionStages() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/ReleasePipeline.md"),
-            encoding: .utf8
-        )
-
-        for requiredText in [
-            "Sparkle",
-            "Developer ID",
-            "notarytool",
-            "DMG",
-            "appcast",
-            "AUTOCOMP_RELEASE_SIGNING_IDENTITY",
-            "AUTOCOMP_NOTARY_PROFILE",
-            "AUTOCOMP_SPARKLE_FEED_URL",
-            "AUTOCOMP_SPARKLE_PUBLIC_KEY",
-            "AUTOCOMP_SPARKLE_PRIVATE_KEY_FILE",
-            "./script/release_build.sh --beta-gate",
-            "./script/release_build.sh --dry-run",
-            "beta-gate-results.tsv",
-            "release-checklist.md",
-            "./script/ci_ui_optional.sh --allow-skip",
-            "optional UI report path",
-            "multi-suggestion popup",
-            "skip_reason=",
-            "--include-llama-runtime",
-            "Check for Updates..."
-        ] {
-            XCTAssertTrue(document.contains(requiredText), "Missing release documentation text: \(requiredText)")
-        }
-    }
-
     func testReleaseScriptsStaySeparateFromDevelopmentLauncher() throws {
         let root = try packageRoot()
         let localLauncher = try String(
@@ -103,15 +71,15 @@ final class ReleasePipelineTests: XCTestCase {
 
         XCTAssertTrue(releaseBuild.contains("script/beta_gate.sh"))
         for requiredText in [
-            "P0-#99-headless-ci",
-            "P0-#100-llama-build",
-            "P0-#106-ui-smoke",
-            "P0-#102-privacy-redaction",
-            "P0-#103-delete-all-privacy-data",
-            "P0-#105-secure-field",
-            "P0-#101-startup-side-effects",
-            "P0-#106-hardcoded-secrets",
-            "P0-#106-prompt-preview-opt-in",
+            "P0-headless-ci",
+            "P0-llama-build",
+            "P0-ui-smoke",
+            "P0-privacy-redaction",
+            "P0-delete-all-privacy-data",
+            "P0-secure-field",
+            "P0-startup-side-effects",
+            "P0-hardcoded-secrets",
+            "P0-prompt-preview-opt-in",
             "beta-gate-results.tsv",
             "REQUIRED",
             "CONDITIONAL",
@@ -146,9 +114,9 @@ final class ReleasePipelineTests: XCTestCase {
         XCTAssertTrue(appcastScript.contains("sparkle:edSignature"))
         XCTAssertTrue(appcastScript.contains("--dry-run"))
         for requiredText in [
-            "P0-#99-headless-ci",
-            "P0-#106-ui-smoke",
-            "QA matrix/report",
+            "P0-headless-ci",
+            "P0-ui-smoke",
+            "QA report",
             "UI optional report",
             "Multi-suggestion popup",
             "DISABLED_BY_DEFAULT",
@@ -400,10 +368,10 @@ final class ReleasePipelineTests: XCTestCase {
         )
         XCTAssertTrue(checklist.contains("Version: 0.0.0"))
         XCTAssertTrue(checklist.contains("Build: 0"))
-        XCTAssertTrue(checklist.contains("#106 beta gate"))
+        XCTAssertTrue(checklist.contains("Beta gate"))
         XCTAssertTrue(checklist.contains("Swift test/headless gate"))
         XCTAssertTrue(checklist.contains("UI smoke"))
-        XCTAssertTrue(checklist.contains("QA matrix/report"))
+        XCTAssertTrue(checklist.contains("QA report"))
         XCTAssertTrue(checklist.contains("Multi-suggestion popup"))
         XCTAssertTrue(checklist.contains("DISABLED_BY_DEFAULT"))
         XCTAssertTrue(checklist.contains("Codesign"))
@@ -430,8 +398,8 @@ final class ReleasePipelineTests: XCTestCase {
         try "UI optional report: \(uiReport.path)\n".write(to: uiLog, atomically: true, encoding: .utf8)
         let betaGateResults = outputDirectory.appendingPathComponent("beta-gate-results.tsv")
         try """
-        id\tissue\trequirement\tstatus\tevidence\tnote
-        P0-#106-ui-smoke\t#106,#107\tCONDITIONAL\tSKIPPED\t\(uiLog.path)\tskip_reason=ui-inline-preview=Accessibility=missing
+        id\trequirement\tstatus\tevidence\tnote
+        P0-ui-smoke\tCONDITIONAL\tSKIPPED\t\(uiLog.path)\tskip_reason=ui-inline-preview=Accessibility=missing
         """.write(to: betaGateResults, atomically: true, encoding: .utf8)
 
         let process = Process()
@@ -496,8 +464,8 @@ final class ReleasePipelineTests: XCTestCase {
 
         let betaGateResults = outputDirectory.appendingPathComponent("beta-gate-results.tsv")
         try """
-        id\tissue\trequirement\tstatus\tevidence\tnote
-        P0-#99-headless-ci\t#99,#106\tREQUIRED\tFAILED\t/tmp/headless.log\tHeadless CI gate failed
+        id\trequirement\tstatus\tevidence\tnote
+        P0-headless-ci\tREQUIRED\tFAILED\t/tmp/headless.log\tHeadless CI gate failed
         """.write(to: betaGateResults, atomically: true, encoding: .utf8)
 
         let process = Process()
@@ -547,7 +515,7 @@ final class ReleasePipelineTests: XCTestCase {
             contentsOf: outputDirectory.appendingPathComponent("release-checklist.md"),
             encoding: .utf8
         )
-        XCTAssertTrue(checklist.contains("Beta gate P0-#99-headless-ci failed"))
+        XCTAssertTrue(checklist.contains("Beta gate P0-headless-ci failed"))
         XCTAssertTrue(checklist.contains("Public key: `public-key`"))
         XCTAssertTrue(checklist.contains("Private key: not recorded"))
     }
@@ -592,29 +560,6 @@ final class ReleasePipelineTests: XCTestCase {
         XCTAssertTrue(commandOutput.contains("rewrite llama/ggml install names and rpaths"))
         XCTAssertTrue(commandOutput.contains("verify otool links for bundled llama/ggml dylibs"))
         XCTAssertTrue(commandOutput.contains("lib{llama,ggml}*.dylib"))
-    }
-
-    func testReleaseEvidenceForIssue185HasNoTBDAndRecordsExecutedArtifacts() throws {
-        let evidence = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/QA_EndToEnd_Release_Evidence.md"),
-            encoding: .utf8
-        )
-
-        XCTAssertFalse(evidence.contains("_TBD_"))
-        for requiredText in [
-            "Issue #185",
-            "dist/release/issue-185-dry-run.log",
-            "dist/release/release-checklist.md",
-            "dist/release/appcast.xml",
-            "dist/appcast-test/issue-185/appcast.xml",
-            "dist/appcast-test/issue-185/appcast_invalid_signature.xml",
-            "dist/appcast-test/issue-185/appcast_missing_file.xml",
-            "dist/appcast-test/issue-185/appcast_downgrade.xml",
-            "Developer ID Application identity",
-            "clean_install_verify.sh --dmg ./dist/release/AutoComp.dmg"
-        ] {
-            XCTAssertTrue(evidence.contains(requiredText), "Missing issue #185 evidence text: \(requiredText)")
-        }
     }
 
     func testSparkleTestChannelGeneratesDowngradeAppcastAndLocalReleaseNotesURL() throws {
@@ -707,5 +652,4 @@ final class ReleasePipelineTests: XCTestCase {
             String(data: data, encoding: .utf8) ?? ""
         )
     }
-
 }

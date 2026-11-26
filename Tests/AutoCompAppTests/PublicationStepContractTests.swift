@@ -1,16 +1,13 @@
 import XCTest
 
 final class PublicationStepContractTests: XCTestCase {
-    func testPublicationStepDocumentsSuggestionContextPrecondition() throws {
+    func testPublicationStepGuardsAgainstMissingSuggestion() throws {
         let source = try String(
             contentsOf: try packageRoot().appendingPathComponent("Sources/AutoCompApp/Services/PublicationStep.swift"),
             encoding: .utf8
         )
 
-        XCTAssertTrue(source.contains("Precondition:"))
-        XCTAssertTrue(source.contains("context.suggestion"))
-        XCTAssertTrue(source.contains("ProviderInvocationStep"))
-        XCTAssertTrue(source.contains("missing-suggestion"))
+        XCTAssertTrue(source.contains("guard let suggestion = context.suggestion else"))
+        XCTAssertTrue(source.contains("return .discard(.init(kind: .other, message: \"missing-suggestion\"))"))
     }
-
 }

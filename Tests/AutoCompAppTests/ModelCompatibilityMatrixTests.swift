@@ -104,21 +104,4 @@ final class ModelCompatibilityMatrixTests: XCTestCase {
             XCTAssertFalse(publishedText.contains("com.apple.TextEdit"), row.id)
         }
     }
-
-    func testDocumentationListsEveryBundledRowAndSafetyPolicy() throws {
-        let document = try String(
-            contentsOf: try packageRoot().appendingPathComponent("Docs/ModelCompatibilityMatrix.md"),
-            encoding: .utf8
-        )
-
-        for row in ModelCompatibilityMatrix.bundled.rows {
-            XCTAssertTrue(document.contains("`\(row.id)`"), "Document missing \(row.id)")
-        }
-        XCTAssertTrue(document.contains("FIM optimized behavior only when the matched matrix row"))
-        XCTAssertTrue(document.contains("redacted latency report"))
-        XCTAssertFalse(document.contains("typed secret"))
-        XCTAssertFalse(document.contains("clipboard text"))
-        XCTAssertFalse(document.contains("com.apple.TextEdit"))
-    }
-
 }
